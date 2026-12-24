@@ -1,0 +1,117 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:app="using:Makhzan.App"
+        xmlns:v="using:Makhzan.App.Views"
+        xmlns:c="using:Makhzan.App.Controls"
+        xmlns:s="using:Makhzan.App.Services"
+        xmlns:ed="using:Makhzan.Presentation.Editors"
+                mc:Ignorable="d"
+        x:Class="Makhzan.App.MainWindow"
+        x:DataType="app:MainViewModel"
+        Title="مخزن ئاڤا" Width="1320" Height="820" MinWidth="1000" MinHeight="640"
+        FlowDirection="RightToLeft" WindowStartupLocation="CenterScreen"
+        Icon="avares://Makhzan/Assets/logo.png"
+        d:DesignWidth="1320" d:DesignHeight="820">
+    <Design.DataContext><app:MainViewModel/></Design.DataContext>
+
+    <Window.KeyBindings>
+        <!-- ملاحظة: الأرقام تُكتب D1..D5 (الصيغة "Ctrl+1" تُقرأ خطأً كرمز المفتاح رقم 1 = Cancel) -->
+        <KeyBinding Gesture="Ctrl+S" Command="{Binding Shell.NewSellCommand}"/>
+        <KeyBinding Gesture="Ctrl+P" Command="{Binding Shell.NewPaymentCommand}"/>
+        <KeyBinding Gesture="Ctrl+T" Command="{Binding Shell.NewTruckCommand}"/>
+        <KeyBinding Gesture="Ctrl+D1" Command="{Binding Shell.GoToIndexCommand}" CommandParameter="1"/>
+        <KeyBinding Gesture="Ctrl+D2" Command="{Binding Shell.GoToIndexCommand}" CommandParameter="2"/>
+        <KeyBinding Gesture="Ctrl+D3" Command="{Binding Shell.GoToIndexCommand}" CommandParameter="3"/>
+        <KeyBinding Gesture="Ctrl+D4" Command="{Binding Shell.GoToIndexCommand}" CommandParameter="4"/>
+        <KeyBinding Gesture="Ctrl+D5" Command="{Binding Shell.GoToIndexCommand}" CommandParameter="5"/>
+        <KeyBinding Gesture="Ctrl+D6" Command="{Binding Shell.GoToIndexCommand}" CommandParameter="6"/>
+        <KeyBinding Gesture="Ctrl+D7" Command="{Binding Shell.GoToIndexCommand}" CommandParameter="7"/>
+        <KeyBinding Gesture="Ctrl+D8" Command="{Binding Shell.GoToIndexCommand}" CommandParameter="8"/>
+        <KeyBinding Gesture="F5" Command="{Binding Shell.RefreshNowCommand}"/>
+        <KeyBinding Gesture="Ctrl+R" Command="{Binding Shell.RefreshNowCommand}"/>
+        <KeyBinding Gesture="Escape" Command="{Binding Dialogs.CancelCurrentCommand}"/>
+    </Window.KeyBindings>
+
+    <Window.DataTemplates>
+        <DataTemplate DataType="ed:ProductEditorViewModel"><v:ProductEditorView/></DataTemplate>
+        <DataTemplate DataType="ed:TransactionEditorViewModel"><v:TransactionEditorView/></DataTemplate>
+        <DataTemplate DataType="ed:CustomerEditorViewModel"><v:CustomerEditorView/></DataTemplate>
+        <DataTemplate DataType="ed:PaymentEditorViewModel"><v:PaymentEditorView/></DataTemplate>
+        <DataTemplate DataType="ed:TruckExpensesViewModel"><v:TruckExpensesView/></DataTemplate>
+        <DataTemplate DataType="ed:TruckIntakeViewModel"><v:TruckIntakeView/></DataTemplate>
+        <DataTemplate DataType="ed:TruckEditorViewModel"><v:TruckEditorView/></DataTemplate>
+        <DataTemplate DataType="ed:ReceiptViewModel"><v:ReceiptView/></DataTemplate>
+        <DataTemplate DataType="ed:UserEditorViewModel"><v:UserEditorView/></DataTemplate>
+        <DataTemplate DataType="ed:PasswordEditorViewModel"><v:PasswordEditorView/></DataTemplate>
+        <DataTemplate DataType="s:ConfirmViewModel"><v:ConfirmView/></DataTemplate>
+    </Window.DataTemplates>
+
+    <Grid>
+      <Grid x:Name="MainContent">
+        <Panel IsVisible="{Binding ShowShell}"><v:ShellView DataContext="{Binding Shell}"/></Panel>
+        <Panel IsVisible="{Binding ShowLogin}"><v:LoginView DataContext="{Binding Login}"/></Panel>
+
+        <!-- شاشة التحميل (تظهر النافذة فوراً ثم تُقرأ البيانات) -->
+        <Border IsVisible="{Binding IsLoading}" Background="{DynamicResource Bg}">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="18">
+                <Border Width="76" Height="76" CornerRadius="14" Background="Transparent" HorizontalAlignment="Center"
+                        BoxShadow="{DynamicResource FloatShadow}">
+                    <Image Source="avares://Makhzan/Assets/logo.png" Width="76" Height="76" Stretch="Uniform" FlowDirection="LeftToRight"/>
+                </Border>
+                <TextBlock Classes="title soft" Text="جارٍ تحميل البيانات…" HorizontalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+
+        <!-- ملف تالف: لا نكتب فوقه أبداً -->
+        <Border IsVisible="{Binding HasFatal}" Background="{DynamicResource Bg}">
+            <Border Classes="card" Padding="36" MaxWidth="560" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel Spacing="18">
+                    <Border Classes="iconTile" Tag="neg" HorizontalAlignment="Center" Width="64" Height="64" CornerRadius="20">
+                        <c:PhIcon Kind="warning-circle-fill" Size="34" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Classes="h2" Text="لا يمكن فتح البيانات" HorizontalAlignment="Center"/>
+                    <TextBlock Text="{Binding FatalMessage}" TextWrapping="Wrap" Classes="soft" TextAlignment="Center" LineHeight="26"/>
+                </StackPanel>
+            </Border>
+        </Border>
+
+        <!-- النوافذ المتراكبة: تحرير وتأكيد -->
+        <ContentControl IsVisible="{Binding Dialogs.IsOpen}" Content="{Binding Dialogs.Current}"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+
+        <!-- الإشعارات -->
+        <ItemsControl ItemsSource="{Binding Toasts.Toasts}" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                      Margin="0,0,0,28" IsHitTestVisible="False">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Spacing="10"/></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="s:ToastItem">
+                    <Border Classes="toast" Tag="{Binding Kind}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <c:PhIcon Kind="{Binding Icon}" Size="20" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding Message}" VerticalAlignment="Center" MaxWidth="520" TextWrapping="Wrap" FontWeight="Medium"/>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Grid>
+      <Border x:Name="LockPanel" Background="{DynamicResource Bg}" IsVisible="False">
+        <Border Classes="card" Padding="36" Width="430" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <StackPanel Spacing="16">
+            <Border Classes="iconTile" Tag="brand" Width="72" Height="72" CornerRadius="24" HorizontalAlignment="Center">
+              <c:PhIcon Kind="lock-key" Size="35" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <TextBlock Classes="h1" Text="التطبيق مقفل" HorizontalAlignment="Center"/>
+            <TextBlock Classes="soft" Text="أدخل كلمة المرور أو الرقم السري الذي أنشأته على هذا الجهاز." TextWrapping="Wrap" TextAlignment="Center"/>
+            <TextBox x:Name="LockPassword" Classes="field" PasswordChar="●" Watermark="كلمة المرور أو الرقم السري" MaxLength="128"/>
+            <TextBlock x:Name="LockError" Foreground="{DynamicResource Neg}" TextWrapping="Wrap"/>
+            <Button Classes="mk primary" Click="UnlockClicked" Content="فتح التطبيق" HorizontalAlignment="Stretch"/>
+          </StackPanel>
+        </Border>
+      </Border>
+    </Grid>
+</Window>

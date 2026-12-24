@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <NoWarn>$(NoWarn);CA1707;CA1861;CA1515;CA1822;CA2007</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Compile Include="..\Shared\InMemoryCloud.cs" Link="InMemoryCloud.cs" />
+    <Compile Include="..\Shared\FakeRealtime.cs" Link="FakeRealtime.cs" />
+    <Compile Include="..\Shared\SampleData.cs" Link="SampleData.cs" />
+    <!-- أصوات التطبيق المولَّدة وتعريف Kotlin لمفاتيحها: يتحقق الاختبار من التطابق (مفتاح بملف، مدة، وتطابق اللغتين) -->
+    <Content Include="..\..\..\design\sounds\*.wav" Link="sounds\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\mobile\shared\src\main\kotlin\com\bakir\makhzan\presentation\Sounds.kt" Link="kotlin\Sounds.kt" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="..\..\src\Makhzan.Presentation\Makhzan.Presentation.csproj" />
+  </ItemGroup>
+</Project>

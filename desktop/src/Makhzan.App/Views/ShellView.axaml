@@ -1,0 +1,108 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:c="using:Makhzan.App.Controls"
+             xmlns:v="using:Makhzan.App.Views"
+             xmlns:vm="using:Makhzan.Presentation"
+             xmlns:pages="using:Makhzan.Presentation.Pages"
+             xmlns:ps="using:Makhzan.Presentation.Services"
+             mc:Ignorable="d" d:DesignWidth="1320" d:DesignHeight="820"
+             x:Class="Makhzan.App.Views.ShellView"
+             x:DataType="vm:ShellViewModel">
+    <UserControl.Styles>
+        <Style Selector="ListBox.nav c|PhIcon.fill"><Setter Property="IsVisible" Value="False"/></Style>
+        <Style Selector="ListBox.nav ListBoxItem:selected c|PhIcon.fill"><Setter Property="IsVisible" Value="True"/></Style>
+        <Style Selector="ListBox.nav ListBoxItem:selected c|PhIcon.reg"><Setter Property="IsVisible" Value="False"/></Style>
+        <Style Selector="ListBox.nav ListBoxItem TextBlock.hint"><Setter Property="Opacity" Value="0"/></Style>
+        <Style Selector="ListBox.nav ListBoxItem:pointerover TextBlock.hint"><Setter Property="Opacity" Value="0.7"/></Style>
+        <Style Selector="ListBox.nav ListBoxItem:selected TextBlock"><Setter Property="FontWeight" Value="SemiBold"/></Style>
+    </UserControl.Styles>
+
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="pages:DashboardViewModel"><v:DashboardView/></DataTemplate>
+        <DataTemplate DataType="pages:InventoryViewModel"><v:InventoryView/></DataTemplate>
+        <DataTemplate DataType="pages:TransactionsViewModel"><v:TransactionsView/></DataTemplate>
+        <DataTemplate DataType="pages:ProductsViewModel"><v:ProductsView/></DataTemplate>
+        <DataTemplate DataType="pages:CustomersViewModel"><v:CustomersView/></DataTemplate>
+        <DataTemplate DataType="pages:TrucksViewModel"><v:TrucksView/></DataTemplate>
+        <DataTemplate DataType="pages:UsersViewModel"><v:UsersView/></DataTemplate>
+        <DataTemplate DataType="pages:MoreViewModel"><v:MoreView/></DataTemplate>
+        <DataTemplate DataType="pages:ReportsViewModel"><v:ReportsView/></DataTemplate>
+        <DataTemplate DataType="pages:FollowUpViewModel"><v:FollowUpView/></DataTemplate>
+        <DataTemplate DataType="pages:InventoryTableViewModel"><v:InventoryTableView/></DataTemplate>
+        <DataTemplate DataType="pages:ActivityViewModel"><v:ActivityView/></DataTemplate>
+        <DataTemplate DataType="pages:ChatViewModel"><v:ChatView/></DataTemplate>
+        <DataTemplate DataType="pages:BookingsViewModel"><v:BookingsView/></DataTemplate>
+    </UserControl.DataTemplates>
+
+    <Grid ColumnDefinitions="260,*">
+        <!-- ===== القائمة الجانبية ===== -->
+        <Border Grid.Column="0" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource OutlineSoft}" BorderThickness="0,0,1,0">
+            <Grid RowDefinitions="Auto,*,Auto" Margin="18,26,18,20">
+                <StackPanel Orientation="Horizontal" Spacing="14" Margin="6,0,6,26">
+                    <Border Width="48" Height="48" CornerRadius="9" Background="Transparent" BoxShadow="0 6 16 -4 #550F766E">
+                        <Image Source="avares://Makhzan/Assets/logo.png" Width="48" Height="48" Stretch="Uniform" FlowDirection="LeftToRight"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Classes="title" Text="{Binding ShopName}" MaxWidth="150" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Classes="caption" Text="إدارة المخزن والحسابات"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <ListBox Grid.Row="1" Classes="nav" ScrollViewer.VerticalScrollBarVisibility="Hidden" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:NavItem">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                                <Panel Width="22" Height="22" VerticalAlignment="Center">
+                                    <c:PhIcon Classes="reg" Kind="{Binding Icon}" Size="22"/>
+                                    <c:PhIcon Classes="fill" Kind="{Binding Icon, StringFormat={}{0}-fill}" Size="22"/>
+                                </Panel>
+                                <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="15" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="2" Classes="caption hint num" Text="{Binding Hint}" FontSize="11" VerticalAlignment="Center"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <Border Grid.Row="2" Classes="tile" Padding="14,12">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                        <Panel><c:PhIcon Kind="{Binding Sync.Icon}" Size="22" Foreground="{DynamicResource Sale}" IsVisible="{Binding !Sync.IsDisconnected}" VerticalAlignment="Center"/><c:PhIcon Kind="{Binding Sync.Icon}" Size="22" Foreground="{DynamicResource Neg}" IsVisible="{Binding Sync.IsDisconnected}" VerticalAlignment="Center"/></Panel>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Classes="sub" Text="{Binding Sync.StatusText}" FontSize="12.5" TextWrapping="Wrap" MaxWidth="170"/>
+                            <TextBlock Classes="caption" Text="{Binding Sync.LastSyncText}" FontSize="11.5" Classes.num="True"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- ===== المحتوى ===== -->
+        <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*">
+            <Grid Margin="36,28,36,10" ColumnDefinitions="*,Auto">
+                <StackPanel>
+                    <TextBlock Classes="h1" Text="{Binding PageTitle}"/>
+                    <TextBlock Classes="caption" Text="{Binding DateLine}" FontSize="13.5" Margin="0,2,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Button Classes="mk tonal" Command="{Binding GoToPageCommand}" CommandParameter="{x:Static ps:PageId.Activity}" ToolTip.Tip="الإشعارات"><c:PhIcon Kind="bell" Size="22"/></Button>
+                    <Button Classes="mk tonal" Command="{Binding GoToPageCommand}" CommandParameter="{x:Static ps:PageId.Chat}" ToolTip.Tip="الرسائل"><c:PhIcon Kind="team-chat" Size="22"/></Button>
+                </StackPanel>
+            </Grid>
+
+            <Border Grid.Row="1" Classes="tile" Margin="36,0,36,8" Padding="16,12" IsVisible="{Binding UpdateRequired}" Background="{DynamicResource NegSoft}">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <c:PhIcon Kind="arrow-circle-down-fill" Size="22" Foreground="{DynamicResource Neg}" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" Text="هذه النسخة قديمة ولم تعد مدعومة من الخادم. حدّث التطبيق من «المزيد» لمتابعة المزامنة."/>
+                    <Button Grid.Column="2" Classes="mk primary" Content="المزيد" Command="{Binding GoToPageCommand}" CommandParameter="{x:Static ps:PageId.More}"/>
+                </Grid>
+            </Border>
+
+            <TransitioningContentControl Grid.Row="2" Content="{Binding CurrentPage}">
+                <TransitioningContentControl.PageTransition>
+                    <CrossFade Duration="0:0:0.16"/>
+                </TransitioningContentControl.PageTransition>
+            </TransitioningContentControl>
+        </Grid>
+    </Grid>
+</UserControl>
