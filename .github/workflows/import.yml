@@ -1,4 +1,4 @@
-name: Preserve original tags
+name: Complete the transfer of early tags
 on:
   push:
     branches: [main]
