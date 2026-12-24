@@ -14,8 +14,8 @@ android {
         applicationId = "com.bakir.makhzan.show"
         minSdk = 29
         targetSdk = 35
-        versionCode = 22
-        versionName = "1.0.1"
+        versionCode = 23
+        versionName = "1.0.2"
     }
 
     // مفتاح تجريبي لتثبيت الـ APK مباشرة (هوية مستقلة لنسخة العرض).

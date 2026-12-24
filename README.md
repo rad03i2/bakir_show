@@ -2,7 +2,7 @@
 
 نسخة عرض محلية مبنية على باكر 0.9.6. يفتح التطبيق مباشرة على الرئيسية مع صلاحيات مدير عرض. لا يطلب حساباً ولا يتصل بقاعدة بيانات أو يرفع التغييرات. تعيد كل نسخة غير معدّلة حساب التواريخ حسب يوم بغداد، وعند أول تعديل تُحفظ نسخة محلية مستقلة. تطابق البيانات الأولية لا يعني وجود مزامنة بين الأجهزة.
 
-[مثبّت ويندوز 64 بت](https://github.com/rad03i2/bakir_show/releases/latest/download/BakirShow-win-Setup.exe) · [تطبيق أندرويد](https://github.com/rad03i2/bakir_show/releases/latest/download/BakirShow-1.0.1.apk) · [جميع ملفات الإصدار](https://github.com/rad03i2/bakir_show/releases/latest)
+[مثبّت ويندوز 64 بت](https://github.com/rad03i2/bakir_show/releases/latest/download/BakirShow-win-Setup.exe) · [تطبيق أندرويد](https://github.com/rad03i2/bakir_show/releases/latest/download/BakirShow-1.0.2.apk) · [جميع ملفات الإصدار](https://github.com/rad03i2/bakir_show/releases/latest)
 
 | المنصة | هوية التثبيت | الحفظ |
 |---|---|---|

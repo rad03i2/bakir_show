@@ -414,6 +414,22 @@ class ScreensTest {
     }
 
     @Test
+    fun demo_manager_rows_show_their_own_portrait() {
+        val names = listOf("باكر محمود", "سيف عدنان", "عمر فاضل", "ليث خالد", "علي نزار")
+        val users = names.mapIndexed { i, name ->
+            CloudUser(id = "manager$i", email = "manager$i@users.makhzan.invalid",
+                fullName = name, role = "manager", active = true, devices = 2)
+        }
+        val entries = UserItem.sorted(users, "manager0")
+        rule.setContent { Host { UsersScreen(UsersUi(entries, loaded = true), UsersActions({}, {}, {}, {}, {}, {})) } }
+        entries.forEachIndexed { index, user ->
+            rule.onNode(hasScrollToIndexAction()).performScrollToIndex(index + 1)
+            rule.onNodeWithContentDescription("صورة ${user.name}").assertIsDisplayed()
+        }
+        shot("users-demo-portraits")
+    }
+
+    @Test
     fun login_screen_shows_the_error_and_has_a_password_eye() {
         var attempted: Pair<String, String>? = null
         rule.setContent { Host { LoginScreen("اسم المستخدم أو كلمة المرور غير صحيحة", false, { a, b -> attempted = a to b }) } }

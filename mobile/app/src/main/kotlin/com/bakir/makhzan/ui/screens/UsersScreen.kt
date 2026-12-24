@@ -1,5 +1,6 @@
 package com.bakir.makhzan.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,11 +10,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,8 +24,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.bakir.makhzan.R
 import com.bakir.makhzan.UsersUi
 import com.bakir.makhzan.presentation.UserItem
 import com.bakir.makhzan.ui.components.EmptyState
@@ -73,7 +79,13 @@ private fun UserCard(u: UserItem, modifier: Modifier) {
     SurfaceCard(modifier) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ProductAvatar(u.initial, if (u.isManager) "#4f46e5" else "#0f766e", size = 48.dp)
+                val portrait = managerPortrait(u.model.id)
+                if (portrait != null) {
+                    Image(painterResource(portrait), contentDescription = "صورة ${u.name}",
+                        modifier = Modifier.size(52.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                } else {
+                    ProductAvatar(u.initial, if (u.isManager) "#4f46e5" else "#0f766e", size = 48.dp)
+                }
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(u.name, style = MaterialTheme.typography.titleMedium, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
@@ -86,4 +98,14 @@ private fun UserCard(u: UserItem, modifier: Modifier) {
             }
         }
     }
+}
+
+// صور العرض الخيالية مرتبطة بمعرّف الحساب، وليس بترتيب القائمة أو الاسم.
+internal fun managerPortrait(id: String): Int? = when (id) {
+    "manager0" -> R.drawable.manager0
+    "manager1" -> R.drawable.manager1
+    "manager2" -> R.drawable.manager2
+    "manager3" -> R.drawable.manager3
+    "manager4" -> R.drawable.manager4
+    else -> null
 }
