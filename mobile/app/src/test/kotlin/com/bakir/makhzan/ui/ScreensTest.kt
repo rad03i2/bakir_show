@@ -418,7 +418,7 @@ class ScreensTest {
         var attempted: Pair<String, String>? = null
         rule.setContent { Host { LoginScreen("اسم المستخدم أو كلمة المرور غير صحيحة", false, { a, b -> attempted = a to b }) } }
         rule.onNodeWithText("اسم المستخدم أو كلمة المرور غير صحيحة").assertIsDisplayed()
-        rule.onNodeWithText("باكر شو").assertIsDisplayed()
+        rule.onNodeWithText("مخزن ئاڤا").assertIsDisplayed()
         rule.onNodeWithText("اسم المستخدم").performTextInput("ahmed")
         rule.onNodeWithText("كلمة المرور").performTextInput("secret123")
         // مخفية بنقاط حتى تُضغط العين

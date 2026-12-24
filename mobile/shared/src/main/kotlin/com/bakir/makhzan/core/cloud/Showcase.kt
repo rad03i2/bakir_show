@@ -32,7 +32,9 @@ class Showcase(private val today: LocalDate = LocalDate.now(baghdad)) : ICloud, 
 
     // Load once on the IO dispatcher, before AppModel.load asks for identity.
     fun open(local: DatabaseStore): DatabaseStore {
-        val snapshot = local.load() ?: MakhzanJson.deserialize(read("database", today))
+        val loaded = local.load() ?: MakhzanJson.deserialize(read("database", today))
+        val snapshot = correctNames(loaded)
+        if (snapshot != loaded) local.save(snapshot)
         val day = Instant.ofEpochMilli(snapshot.settings.updatedAt).atZone(baghdad).toLocalDate()
         team = MakhzanJson.format.decodeFromString<Team>(read("team", day))
         return object : DatabaseStore {
@@ -42,9 +44,19 @@ class Showcase(private val today: LocalDate = LocalDate.now(baghdad)) : ICloud, 
         }
     }
 
+    private fun correctNames(db: Database): Database {
+        fun rename(name: String) = if (name.startsWith("شيخانة ")) "چايخانه " + name.removePrefix("شيخانة ") else name
+        return db.copy(
+            settings = if (db.settings.shopName == "باكر شو") db.settings.copy(shopName = "مخزن ئاڤا") else db.settings,
+            customers = db.customers.map { c -> c.copy(name = rename(c.name),
+                category = if (c.category == "شيخانة") "چايخانه" else c.category) },
+            transactions = db.transactions.map { t -> t.copy(party = rename(t.party)) },
+        )
+    }
+
     private val profile: MeInfo get() = team.users.first().let { u ->
         MeInfo(userId=u.id, fullName=u.fullName, email=u.email, phone=u.phone, role="manager",
-            isOwner=true, shopId="bakir-show", shopName="باكر شو", effectivePermissions=team.permissions)
+            isOwner=true, shopId="bakir-show", shopName="مخزن ئاڤا", effectivePermissions=team.permissions)
     }
     override fun load() = SyncState().also { it.me=profile; it.deviceCode="S" }
     override fun save(state: SyncState) = Unit // Receipt numbers are recovered from the ledger.

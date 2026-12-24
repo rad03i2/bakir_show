@@ -19,7 +19,7 @@ public class ShowcaseTests
             var demo = new Showcase(store, clock.Today);
             using var main = new MainViewModel();
             await main.InitializeAsync(new HostServices(demo, demo, demo, demo, new FakeLauncher(),
-                new ShowVersion(), new AppInfo("1.0.0", store.DataPath), clock, AutoSync: false));
+                new ShowVersion(), new AppInfo("1.0.1", store.DataPath), clock, AutoSync: false));
             Assert.False(demo.HasSession);
             Assert.False(main.ShowLogin);
             Assert.True(main.ShowShell, main.FatalMessage);
@@ -28,6 +28,10 @@ public class ShowcaseTests
             Assert.Equal(5, (await demo.ListUsersAsync()).Count);
             Assert.Equal(76, app.Db.Customers.Count);
             Assert.All(app.Db.Customers, c => Assert.Matches("^0771[0-9]{7}$", c.Phone));
+            Assert.Equal("مخزن ئاڤا", app.ShopName);
+            Assert.Equal(5, app.Db.Customers.Count(c => c.Category == "چايخانه"));
+            Assert.All(app.Db.Customers.Where(c => c.Category == "چايخانه"),
+                c => Assert.StartsWith("چايخانه ", c.Name, StringComparison.Ordinal));
             Assert.Equal(10, app.Db.Trucks.Count);
             Assert.Equal(22, app.Db.Products.Count);
             Assert.Equal(53865750m, app.Report.Totals.StockValue);
@@ -40,8 +44,20 @@ public class ShowcaseTests
             Assert.Contains(app.Db.Transactions, t => t.Type == TransactionType.Sell && t.Date == clock.Today);
             await app.CommitAsync(db => db with { Settings = db.Settings with { SellFromTrailers = true } });
             Assert.Equal(0, app.Sync.PendingCount);
+            // Recreate a saved 1.0.0 snapshot and check the in-place spelling migration.
+            await store.SaveAsync(app.Db with
+            {
+                Settings = app.Db.Settings with { ShopName = "باكر شو" },
+                Customers = [.. app.Db.Customers.Select(c => c.Category == "چايخانه"
+                    ? c with { Category = "شيخانة", Name = c.Name.Replace("چايخانه", "شيخانة", StringComparison.Ordinal) } : c)],
+                Transactions = [.. app.Db.Transactions.Select(t => t with
+                    { Party = t.Party.Replace("چايخانه", "شيخانة", StringComparison.Ordinal) })],
+            });
             var next = await new Showcase(store, clock.Today.AddDays(3)).LoadAsync();
             Assert.True(next!.Settings.SellFromTrailers);
+            Assert.Equal("مخزن ئاڤا", next.Settings.ShopName);
+            Assert.Equal(app.Db.Customers, next.Customers);
+            Assert.Equal(app.Db.Transactions, next.Transactions);
             Assert.Equal(app.Db.Transactions[^1].Date, next.Transactions[^1].Date);
         }
         finally { dir.Delete(true); }

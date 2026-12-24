@@ -22,7 +22,7 @@ class ShowStartupTest {
         assertEquals(Boot.Ready, boot)
         assertEquals("com.bakir.makhzan.show", BuildConfig.APPLICATION_ID)
         val state = checkNotNull(vm.state.value)
-        assertEquals("باكر شو",state.shopName)
+        assertEquals("مخزن ئاڤا",state.shopName)
         assertEquals(76,state.activeCustomers.size)
         assertTrue(state.access.canManageUsers)
         assertFalse(File(context.filesDir,"sync.json").exists())

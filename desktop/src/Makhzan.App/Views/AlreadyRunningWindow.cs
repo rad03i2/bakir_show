@@ -10,7 +10,7 @@ public sealed class AlreadyRunningWindow : Window
 {
     public AlreadyRunningWindow()
     {
-        Title = "باكر شو";
+        Title = "مخزن ئاڤا";
         using (var stream = Avalonia.Platform.AssetLoader.Open(new Uri("avares://Makhzan/Assets/logo.png")))
             Icon = new WindowIcon(stream);
         Width = 440;
@@ -27,7 +27,7 @@ public sealed class AlreadyRunningWindow : Window
             Spacing = 18,
             Children =
             {
-                new TextBlock { Text = "باكر شو مفتوح بالفعل", FontSize = 18, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center },
+                new TextBlock { Text = "مخزن ئاڤا مفتوح بالفعل", FontSize = 18, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center },
                 new TextBlock { Text = "ابحث عنه في شريط المهام. لا يمكن فتح نسختين معاً حمايةً لبياناتك.", Classes = { "soft" }, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MaxWidth = 360 },
                 ok,
             },

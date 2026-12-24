@@ -39,7 +39,7 @@
     <Grid ColumnDefinitions="260,*">
         <!-- ===== القائمة الجانبية ===== -->
         <Border Grid.Column="0" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource OutlineSoft}" BorderThickness="0,0,1,0">
-            <Grid RowDefinitions="Auto,*,Auto" Margin="18,26,18,20">
+            <Grid RowDefinitions="Auto,*" Margin="18,26,18,20">
                 <StackPanel Orientation="Horizontal" Spacing="14" Margin="6,0,6,26">
                     <Border Width="48" Height="48" CornerRadius="9" Background="Transparent" BoxShadow="0 6 16 -4 #550F766E">
                         <Image Source="avares://Makhzan/Assets/logo.png" Width="48" Height="48" Stretch="Uniform" FlowDirection="LeftToRight"/>
@@ -65,15 +65,7 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
 
-                <Border Grid.Row="2" Classes="tile" Padding="14,12">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                        <c:PhIcon Kind="info" Size="22" Foreground="{DynamicResource Sale}" VerticalAlignment="Center"/>
-                        <StackPanel Grid.Column="1">
-                            <TextBlock Classes="sub" Text="نسخة عرض محلية" FontSize="12.5" TextWrapping="Wrap" MaxWidth="170"/>
-                            <TextBlock Classes="caption" Text="الحفظ على هذا الجهاز" FontSize="11.5" Classes.num="True"/>
-                        </StackPanel>
-                    </Grid>
-                </Border>
+
             </Grid>
         </Border>
 

@@ -267,7 +267,7 @@ public class MessagingTests
 
         await t.Flows.ShowReminderAsync(c);
         var rv = (ReceiptViewModel)t.Dialogs.LastEditor!;
-        Assert.Equal("مرحبا زبون أ: 9,000 د.ع (30 يوماً) — باكر شو", rv.Text);
+        Assert.Equal("مرحبا زبون أ: 9,000 د.ع (30 يوماً) — مخزن ئاڤا", rv.Text);
         Assert.True(rv.CanSend);
 
         t.Dialogs.Script = _ => true;
@@ -546,7 +546,7 @@ public class ShellAndAccountTests
         await Seed.ProductAndCustomerAsync(t);
         var more = t.Page<MoreViewModel>(PageId.More);
         Assert.Equal("مدير", more.AccountSub.Split(' ')[0]);
-        Assert.Equal("باكر شو", more.ShopName);
+        Assert.Equal("مخزن ئاڤا", more.ShopName);
         // لا تسجيل خروج في التطبيق: الدخول مرة واحدة ويبقى
         Assert.Null(typeof(MoreViewModel).GetProperty("LogoutCommand"));
     }

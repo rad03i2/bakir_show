@@ -65,7 +65,7 @@
                         <StackPanel Spacing="14">
                             <StackPanel Orientation="Horizontal" Spacing="12">
                                 <Border Classes="iconTile" Tag="sale" Width="40" Height="40" CornerRadius="13"><c:PhIcon Kind="download-simple" Size="21" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                <TextBlock Classes="title" Text="باكر شو" VerticalAlignment="Center"/>
+                                <TextBlock Classes="title" Text="مخزن ئاڤا" VerticalAlignment="Center"/>
                             </StackPanel>
                             <TextBlock Classes="soft" Text="بيانات تجريبية محفوظة على هذا الجهاز فقط." TextWrapping="Wrap"/>
                             <TextBlock Classes="caption" Text="برمجة وتصميم رضوان عبد الهادي"/>

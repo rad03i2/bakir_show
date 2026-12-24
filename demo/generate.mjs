@@ -38,7 +38,7 @@ const groups = [
   ['مطعم','موائد الحدباء|تنور الشمال|ليالي دجلة|سفرة الدار|مشاوي النهر|مذاق الرافدين|سما الموصل|سفرة زمان'],
   ['كوفي','ليل البن|رواق|غيمة|ساحة الورد|ركن القهوة'],
   ['كافتيريا','الطلبة|الفنار|النسيم|اللوز|الرحاب'],
-  ['شيخانة','الطيبين|السماور|القلعة|أبو ريان|الديوان'],
+  ['چايخانه','الطيبين|السماور|القلعة|أبو ريان|الديوان'],
   ['أفراد','أحمد سالم خليل|أسامة قاسم|حيدر عبدالله|مريم خضر|ليث هاشم|عبد الرحمن يونس|محمود سمير|سارة نوفل'],
   ['ملعب','نجوم الغد|الأبطال|الخماسي|التحدي'],
   ['مسبح','الأمواج|الواحة|المرجان|الينابيع'],
@@ -123,7 +123,7 @@ assert.ok(stock.every(q=>q>0))
 assert.ok(balance.every(q=>q>0))
 assert.equal(new Set(customers.map(c=>c.name)).size,customers.length)
 assert.ok([...phones].every(n=>/^0771\d{7}$/.test(n)))
-const database={version:2,deviceId:'bakir-show',settings:{shopName:'باكر شو',updatedAt:time(0,0)},products,customers,trucks,transactions,payments,bookings}
+const database={version:2,deviceId:'bakir-show',settings:{shopName:'مخزن ئاڤا',updatedAt:time(0,0)},products,customers,trucks,transactions,payments,bookings}
 const chat=['صباح الخير، شنو وضع التريلات؟','آخر تريلة وصلت وتم تنزيل البضاعة.','تم تدقيق الكميات وتسجيل المصروفات.','راجعوا حجوزات القاعات للأسبوع الجاي.','تم، جهزنا قائمة التوصيل.'].map((body,i)=>({
   id:'msg'+i,sender:users[i].id,name:names[i],body,at:time(-1,580+i*8),cursor:'0'+i}))
 const team={users,permissions,activity:events.slice(-70).reverse(),chat}

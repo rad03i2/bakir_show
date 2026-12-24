@@ -25,9 +25,9 @@ public sealed record ReceiptCard(
 
 public static class ReceiptBrand
 {
-    public const string Name = "باكر شو";
+    public const string Name = "مخزن ئاڤا";
 
-    /// <summary>اسم الواجهة: اسم المحل من الخادم، وإن كان الاسم الافتراضي العام («المخزن») أو فارغاً فالعلامة «باكر شو».</summary>
+    /// <summary>اسم الواجهة: اسم المحل من الخادم، وإن كان الاسم الافتراضي العام («المخزن») أو فارغاً فالعلامة «مخزن ئاڤا».</summary>
     public static string For(string shopName) => Name;
 }
 

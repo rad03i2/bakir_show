@@ -1,8 +1,8 @@
-# باكر شو
+# مخزن ئاڤا — مستودع العرض
 
 نسخة عرض محلية مبنية على باكر 0.9.6. يفتح التطبيق مباشرة على الرئيسية مع صلاحيات مدير عرض. لا يطلب حساباً ولا يتصل بقاعدة بيانات أو يرفع التغييرات. تعيد كل نسخة غير معدّلة حساب التواريخ حسب يوم بغداد، وعند أول تعديل تُحفظ نسخة محلية مستقلة. تطابق البيانات الأولية لا يعني وجود مزامنة بين الأجهزة.
 
-[مثبّت ويندوز 64 بت](https://github.com/rad03i2/bakir_show/releases/latest/download/BakirShow-win-Setup.exe) · [تطبيق أندرويد](https://github.com/rad03i2/bakir_show/releases/latest/download/BakirShow-1.0.0.apk) · [جميع ملفات الإصدار](https://github.com/rad03i2/bakir_show/releases/latest)
+[مثبّت ويندوز 64 بت](https://github.com/rad03i2/bakir_show/releases/latest/download/BakirShow-win-Setup.exe) · [تطبيق أندرويد](https://github.com/rad03i2/bakir_show/releases/latest/download/BakirShow-1.0.1.apk) · [جميع ملفات الإصدار](https://github.com/rad03i2/bakir_show/releases/latest)
 
 | المنصة | هوية التثبيت | الحفظ |
 |---|---|---|
@@ -19,3 +19,5 @@
 - نفّذ `./scripts/test-all.sh` لاختبار المنصتين باستخدام .NET 10 وJDK 17 وAndroid SDK 36.
 - يبني GitHub Actions التطبيقين ويختبر تشغيل ويندوز قبل نشر الإصدار على هذا المستودع فقط. انظر `.github/workflows/build.yml`.
 - الفروع الموروثة والوسوم الأقدم من الإصدار 1.0.0 ومجلدات المشروع القديم ومنها `supabase` و`legacy` محفوظة للرجوع التاريخي. استخدم فرع `main` وملفات BakirShow فقط لنسخة العرض.
+
+اختصار التثبيت على ويندوز موجود تحت مجلد «رضوان عبد الهادي» في قائمة ابدأ، حتى لا يحل محل اختصار التطبيق الأصلي المتطابق في الاسم.

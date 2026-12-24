@@ -44,6 +44,12 @@ public sealed partial class Showcase(IDatabaseStore local, DateOnly today) : IDa
         // first edit the normal file store owns the snapshot, including its dates.
         var db = await local.LoadAsync(ct).ConfigureAwait(false)
                  ?? await Task.Run(() => MakhzanJson.Deserialize(Read("database", today)), ct).ConfigureAwait(false);
+        var corrected = CorrectNames(db);
+        if (!ReferenceEquals(corrected, db))
+        {
+            await local.SaveAsync(corrected, ct).ConfigureAwait(false);
+            db = corrected;
+        }
         var day = DateOnly.FromDateTime(DateTimeOffset.FromUnixTimeMilliseconds(db.Settings.UpdatedAt).ToOffset(Baghdad).DateTime);
         _team = JsonSerializer.Deserialize<Team>(Read("team", day), MakhzanJson.Options) ?? throw new InvalidDataException();
         if (UiPrefs.Get("show-reminders") is { } saved)
@@ -54,12 +60,30 @@ public sealed partial class Showcase(IDatabaseStore local, DateOnly today) : IDa
         return db;
     }
 
+    private static Database CorrectNames(Database db)
+    {
+        static string Rename(string s) => s.StartsWith("شيخانة ", StringComparison.Ordinal)
+            ? "چايخانه " + s["شيخانة ".Length..] : s;
+        var oldShop = db.Settings.ShopName == "باكر شو";
+        if (!oldShop && !db.Customers.Any(c => c.Category == "شيخانة" || Rename(c.Name) != c.Name)
+            && !db.Transactions.Any(t => Rename(t.Party) != t.Party)) return db;
+        return db with
+        {
+            Settings = oldShop ? db.Settings with { ShopName = "مخزن ئاڤا" } : db.Settings,
+            Customers = [.. db.Customers.Select(c => c with
+            {
+                Category = c.Category == "شيخانة" ? "چايخانه" : c.Category, Name = Rename(c.Name),
+            })],
+            Transactions = [.. db.Transactions.Select(t => t with { Party = Rename(t.Party) })],
+        };
+    }
+
     public Task SaveAsync(Database db, CancellationToken ct = default) => local.SaveAsync(db, ct);
 
     private MeInfo Profile => new()
     {
         UserId = _team.Users[0].Id, FullName = _team.Users[0].FullName, Email = _team.Users[0].Email,
-        Phone = _team.Users[0].Phone, Role = "manager", IsOwner = true, ShopName = "باكر شو",
+        Phone = _team.Users[0].Phone, Role = "manager", IsOwner = true, ShopName = "مخزن ئاڤا",
         ShopId = "bakir-show", Reminders = _reminders, EffectivePermissions = _team.Permissions,
     };
     public SyncState Load() => new() { Me = Profile, DeviceCode = "S" };

@@ -27,6 +27,8 @@ class ShowcaseTest {
             assertEquals(5,demo.listUsers().count { it.isManager })
             assertEquals(76,s.db.customers.size)
             assertTrue(s.db.customers.all { it.phone.matches(Regex("0771[0-9]{7}")) })
+            assertEquals("مخزن ئاڤا",s.shopName)
+            assertEquals(5,s.db.customers.count { it.category == "چايخانه" && it.name.startsWith("چايخانه ") })
             assertEquals(10,s.db.trucks.size)
             assertEquals(22,s.db.products.size)
             assertEquals(53865750L,s.report.totals.stockValue.longValueExact())
@@ -38,8 +40,18 @@ class ShowcaseTest {
             assertTrue(s.db.transactions.any { it.type == TransactionType.Sell && it.date == clock.today() })
             assertNull(app.commit { it.copy(settings=it.settings.copy(sellFromTrailers=true)) })
             assertEquals(0,app.syncState.pendingCount)
+            val saved = app.db
+            store.save(saved.copy(
+                settings = saved.settings.copy(shopName = "باكر شو"),
+                customers = saved.customers.map { if (it.category == "چايخانه") it.copy(
+                    category = "شيخانة", name = it.name.replace("چايخانه","شيخانة")) else it },
+                transactions = saved.transactions.map { it.copy(party = it.party.replace("چايخانه","شيخانة")) }
+            ))
             val next = Showcase(clock.today().plusDays(3)).open(store).load()!!
             assertTrue(next.settings.sellFromTrailers)
+            assertEquals("مخزن ئاڤا",next.settings.shopName)
+            assertEquals(saved.customers,next.customers)
+            assertEquals(saved.transactions,next.transactions)
             assertEquals(s.db.transactions.last().date, next.transactions.last().date)
         } finally { dir.deleteRecursively() }
     }
