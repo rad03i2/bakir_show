@@ -1,4 +1,4 @@
-name: Copy Bakir history
+name: Preserve original tags
 on:
   push:
     branches: [main]
@@ -6,41 +6,16 @@ on:
 permissions:
   contents: write
 jobs:
-  import:
+  tags:
     if: github.repository == 'rad03i2/bakir_show'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Import pinned public history into the empty show repository
-        run: |
-          set -euo pipefail
-          test ! -e desktop
-          test "$(git remote get-url origin)" = "https://github.com/rad03i2/bakir_show"
-          git -c http.https://github.com/.extraheader= fetch --no-tags https://github.com/rad03i2/bakir.git '+refs/heads/*:refs/remotes/source/*' '+refs/tags/*:refs/tags/*'
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          base=2a555c9d1c5f9fb609acf3bfc8a25685ef6d5afe
-          git restore --source="$base" --staged --worktree -- . ':(exclude).github/workflows'
-          git diff --cached --exit-code "$base" -- . ':(exclude).github/workflows'
-          parents=(-p HEAD -p "$base")
-          for ref in e76c970fee22e58e54f8be6a0dda1021cce83fd6 3bf86fc9bf3c573c71dc6e4ad745b162f1416f82 8e0e647ea3617a07347b51541a1be0261362bbfa 2988c27632d838be72a8763b7bc50b1e5315e885 1315868838643bf248b69598c86fd6285ce0378e ec3d2fc9aab29e5650ac7bdc9757d554c746280d; do
-            parents+=(-p "$ref")
-          done
-          imported=$(git commit-tree "$(git write-tree)" "${parents[@]}" -m 'Import Bakir 0.9.6 and retain the complete original Git history')
-          git push origin "$imported:refs/heads/main"
-      - name: Preserve original tags and branch heads
+      - name: Restore release tags without changing existing versions
         run: |
           git push origin \
-            c17274de9332b3a7338afe095780dd98dd16cb88:refs/heads/claude/bakir-v0.9.0 \
-            2a555c9d1c5f9fb609acf3bfc8a25685ef6d5afe:refs/heads/claude/stoic-hopper-267x4w \
-            e76c970fee22e58e54f8be6a0dda1021cce83fd6:refs/heads/codex/ava-activity-096 \
-            3bf86fc9bf3c573c71dc6e4ad745b162f1416f82:refs/heads/codex/ava-bookings \
-            8e0e647ea3617a07347b51541a1be0261362bbfa:refs/heads/codex/ava-reports-table \
-            2988c27632d838be72a8763b7bc50b1e5315e885:refs/heads/codex/ava-truck-expenses-095 \
-            1315868838643bf248b69598c86fd6285ce0378e:refs/heads/codex/follow-up-team-chat \
-            ec3d2fc9aab29e5650ac7bdc9757d554c746280d:refs/heads/imgbot \
             99c6f555d63d0ae5b4f58c448cfcfe281c84555e:refs/tags/v0.5.0 \
             e6f97c0363e22bb6cadcb748e0578df86c51289a:refs/tags/v0.6.0 \
             97ce3e4adeed7e9dd420747ae620fb44aa8eb886:refs/tags/v0.7.0 \
