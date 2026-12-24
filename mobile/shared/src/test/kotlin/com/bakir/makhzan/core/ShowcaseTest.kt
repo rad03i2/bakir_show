@@ -25,6 +25,11 @@ class ShowcaseTest {
             val s = app.state.value
             assertTrue(s.access.canManageUsers && s.access.canSeeFinance)
             assertEquals(5,demo.listUsers().count { it.isManager })
+            assertEquals("manager0",s.me?.userId)
+            assertEquals("وليد محمود",s.me?.fullName)
+            assertEquals("waleed@users.makhzan.invalid",s.me?.email)
+            assertEquals("وليد محمود",demo.listUsers().first { it.id == "manager0" }.fullName)
+            assertTrue(demo.activityFeed(null).any { it.actor == "وليد محمود" })
             assertEquals(76,s.db.customers.size)
             assertTrue(s.db.customers.all { it.phone.matches(Regex("0771[0-9]{7}")) })
             assertEquals("مخزن ئاڤا",s.shopName)

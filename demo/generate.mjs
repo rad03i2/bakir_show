@@ -18,8 +18,8 @@ function phone() {
 }
 const day = d => '@d' + d
 const time = (d, minute = 480) => '@t' + (d*1440 + minute)
-const names = ['باكر محمود','سيف عدنان','عمر فاضل','ليث خالد','علي نزار']
-const users = names.map((fullName,i) => ({id:'manager'+i, fullName, email:['bakir','saif','omar','laith','ali'][i]+'@users.makhzan.invalid', phone:phone(), role:'manager', devices:2}))
+const names = ['وليد محمود','سيف عدنان','عمر فاضل','ليث خالد','علي نزار']
+const users = names.map((fullName,i) => ({id:'manager'+i, fullName, email:['waleed','saif','omar','laith','ali'][i]+'@users.makhzan.invalid', phone:phone(), role:'manager', devices:2}))
 const permissions = ['products','sales','purchases','trucks','customers','payments'].flatMap(k=>['view','create','edit','delete'].map(op=>k+'.'+op))
 permissions.push('reminders.send','reminders.manage','finance.view','reports.view','settings.edit','users.manage')
 const products = [

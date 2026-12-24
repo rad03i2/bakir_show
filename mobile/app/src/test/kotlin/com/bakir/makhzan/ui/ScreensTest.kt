@@ -415,7 +415,7 @@ class ScreensTest {
 
     @Test
     fun demo_manager_rows_show_their_own_portrait() {
-        val names = listOf("باكر محمود", "سيف عدنان", "عمر فاضل", "ليث خالد", "علي نزار")
+        val names = listOf("وليد محمود", "سيف عدنان", "عمر فاضل", "ليث خالد", "علي نزار")
         val users = names.mapIndexed { i, name ->
             CloudUser(id = "manager$i", email = "manager$i@users.makhzan.invalid",
                 fullName = name, role = "manager", active = true, devices = 2)
@@ -465,6 +465,16 @@ class ScreensTest {
         shot("activity")
         rule.onNodeWithText(data[1].title).performClick()
         rule.onNodeWithText("تفاصيل العملية المحذوفة").assertExists()
+    }
+
+    @Test
+    fun more_screen_displays_the_renamed_manager_and_portrait() {
+        val profile = manager.copy(userId = "manager0", fullName = "وليد محمود", email = "waleed@users.makhzan.invalid")
+        rule.setContent { Host { MoreScreen(demo.copy(access = Access(profile)), "1.0.3", "S", noMore) } }
+        rule.onNodeWithText("وليد محمود").assertIsDisplayed()
+        rule.onNodeWithContentDescription("صورة وليد محمود").assertIsDisplayed()
+        rule.onAllNodesWithText("باكر محمود").assertCountEquals(0)
+        shot("more-demo-account")
     }
 
     @Test

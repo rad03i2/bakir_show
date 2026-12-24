@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:c="using:Makhzan.App.Controls"
+             xmlns:conv="using:Makhzan.App.Converters"
              xmlns:pages="using:Makhzan.Presentation.Pages"
              mc:Ignorable="d" d:DesignWidth="1060" d:DesignHeight="900"
              x:Class="Makhzan.App.Views.MoreView"
@@ -16,7 +17,12 @@
                         <StackPanel Spacing="16">
                             <Border Background="{DynamicResource HeroBrush}" CornerRadius="20" Padding="20">
                              <StackPanel Orientation="Horizontal" Spacing="16">
-                              <Border Background="#30FFFFFF" Width="68" Height="68" CornerRadius="34"><c:PhIcon Kind="{Binding AccountIcon}" Foreground="White" Size="40" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                              <Border Background="#30FFFFFF" Width="68" Height="68" CornerRadius="34">
+                                <Grid>
+                                    <c:PhIcon Kind="{Binding AccountIcon}" Foreground="White" Size="40" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Ellipse x:Name="AccountPortrait" Fill="{Binding AccountId, Converter={x:Static conv:ManagerPortraitConverter.Instance}}"/>
+                                </Grid>
+                              </Border>
                               <StackPanel VerticalAlignment="Center" Spacing="4">
                                <TextBlock Text="{Binding AccountName}" Foreground="White" FontSize="24" FontWeight="Bold"/>
                                <TextBlock Text="{Binding AccountSub}" Foreground="#DBFFFFFF"/>

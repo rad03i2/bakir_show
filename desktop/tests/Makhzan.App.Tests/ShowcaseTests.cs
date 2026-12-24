@@ -1,4 +1,9 @@
+using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Makhzan.Presentation.Pages;
 using Makhzan.Core.Model;
 using Makhzan.Core.Storage;
 using Makhzan.Presentation;
@@ -19,13 +24,34 @@ public class ShowcaseTests
             var demo = new Showcase(store, clock.Today);
             using var main = new MainViewModel();
             await main.InitializeAsync(new HostServices(demo, demo, demo, demo, new FakeLauncher(),
-                new ShowVersion(), new AppInfo("1.0.1", store.DataPath), clock, AutoSync: false));
+                new ShowVersion(), new AppInfo("1.0.3", store.DataPath), clock, AutoSync: false));
             Assert.False(demo.HasSession);
             Assert.False(main.ShowLogin);
             Assert.True(main.ShowShell, main.FatalMessage);
             var app = Assert.IsType<AppModel>(main.Model);
             Assert.True(app.Access.CanManageUsers && app.Access.CanSeeFinance);
-            Assert.Equal(5, (await demo.ListUsersAsync()).Count);
+            var users = await demo.ListUsersAsync();
+            Assert.Equal(5, users.Count);
+            Assert.Equal("manager0", app.Me?.UserId);
+            Assert.Equal("وليد محمود", app.Me?.FullName);
+            Assert.Equal("waleed@users.makhzan.invalid", app.Me?.Email);
+            Assert.Equal("وليد محمود", users.Single(u => u.Id == "manager0").FullName);
+            Assert.Contains(await demo.ActivityFeedAsync(), a => a.Actor == "وليد محمود");
+            main.Shell!.GoTo(PageId.More);
+            var more = Assert.IsType<MoreViewModel>(main.Shell.CurrentPage);
+            Assert.Equal("وليد محمود", more.AccountName);
+            Assert.Equal("manager0", more.AccountId);
+            var view = new Makhzan.App.Views.MoreView { DataContext = more };
+            var window = new Window { Content = view, Width = 1100, Height = 800 };
+            window.Show();
+            try
+            {
+                Dispatcher.UIThread.RunJobs();
+                var portrait = view.FindControl<Ellipse>("AccountPortrait");
+                Assert.NotNull(portrait);
+                Assert.IsType<ImageBrush>(portrait.Fill);
+            }
+            finally { window.Close(); }
             Assert.Equal(76, app.Db.Customers.Count);
             Assert.All(app.Db.Customers, c => Assert.Matches("^0771[0-9]{7}$", c.Phone));
             Assert.Equal("مخزن ئاڤا", app.ShopName);

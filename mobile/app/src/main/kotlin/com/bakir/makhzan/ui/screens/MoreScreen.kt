@@ -1,6 +1,7 @@
 package com.bakir.makhzan.ui.screens
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,11 +11,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +28,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.bakir.makhzan.presentation.AppState
 import com.bakir.makhzan.presentation.SoundCue
@@ -75,8 +80,14 @@ fun MoreScreen(
         item {
             SurfaceCard(Modifier.padding(horizontal = HPad)) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    IconTile(if (acc.isManager) com.bakir.makhzan.R.drawable.ic_manager else Ph.UserCircle,
-                        c.brand, c.brandSoft, size = 64.dp, radius = 23.dp, iconSize = 36.dp)
+                    val portrait = managerPortrait(me?.userId.orEmpty())
+                    if (portrait != null) {
+                        Image(painterResource(portrait), contentDescription = "صورة ${me?.fullName.orEmpty()}",
+                            modifier = Modifier.size(64.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                    } else {
+                        IconTile(if (acc.isManager) com.bakir.makhzan.R.drawable.ic_manager else Ph.UserCircle,
+                            c.brand, c.brandSoft, size = 64.dp, radius = 23.dp, iconSize = 36.dp)
+                    }
                     Column(Modifier.weight(1f)) {
                         Text(me?.fullName?.ifEmpty { null } ?: "حسابي", style = MaterialTheme.typography.titleMedium, color = c.ink)
                         Text(me?.email?.let { com.bakir.makhzan.presentation.Display.login(it) + " · " + state.shopName } ?: state.shopName, style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
