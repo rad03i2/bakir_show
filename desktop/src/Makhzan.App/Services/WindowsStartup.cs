@@ -6,7 +6,7 @@ namespace Makhzan.App.Services;
 public sealed class WindowsStartup : IStartupService
 {
     private const string KeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string ValueName = "Makhzan";
+    private const string ValueName = "BakirShow";
 
     public bool IsSupported => OperatingSystem.IsWindows();
 

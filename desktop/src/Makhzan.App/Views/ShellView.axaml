@@ -67,10 +67,10 @@
 
                 <Border Grid.Row="2" Classes="tile" Padding="14,12">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                        <Panel><c:PhIcon Kind="{Binding Sync.Icon}" Size="22" Foreground="{DynamicResource Sale}" IsVisible="{Binding !Sync.IsDisconnected}" VerticalAlignment="Center"/><c:PhIcon Kind="{Binding Sync.Icon}" Size="22" Foreground="{DynamicResource Neg}" IsVisible="{Binding Sync.IsDisconnected}" VerticalAlignment="Center"/></Panel>
+                        <c:PhIcon Kind="info" Size="22" Foreground="{DynamicResource Sale}" VerticalAlignment="Center"/>
                         <StackPanel Grid.Column="1">
-                            <TextBlock Classes="sub" Text="{Binding Sync.StatusText}" FontSize="12.5" TextWrapping="Wrap" MaxWidth="170"/>
-                            <TextBlock Classes="caption" Text="{Binding Sync.LastSyncText}" FontSize="11.5" Classes.num="True"/>
+                            <TextBlock Classes="sub" Text="نسخة عرض محلية" FontSize="12.5" TextWrapping="Wrap" MaxWidth="170"/>
+                            <TextBlock Classes="caption" Text="الحفظ على هذا الجهاز" FontSize="11.5" Classes.num="True"/>
                         </StackPanel>
                     </Grid>
                 </Border>

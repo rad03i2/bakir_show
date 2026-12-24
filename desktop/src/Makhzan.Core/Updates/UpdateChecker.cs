@@ -16,7 +16,7 @@ public sealed record UpdateCheck(bool IsNewer, ReleaseInfo? Latest, string Curre
 /// يبحث عن أحدث إصدار على GitHub (Releases) ويقارنه بالحالي، وينزّله مع التحقق من SHA-256 إن وُجد ملف SHA256SUMS.txt.
 /// الاختيار: ملف ينتهي بـ «-windows-x64.exe» لويندوز، و«.apk» لأندرويد.
 /// </summary>
-public sealed class UpdateChecker(HttpClient http, string repo = "rad03i2/bakir")
+public sealed class UpdateChecker(HttpClient http, string repo = "rad03i2/bakir_show")
 {
     public static string ApiUrl(string repo) => $"https://api.github.com/repos/{repo}/releases/latest";
 

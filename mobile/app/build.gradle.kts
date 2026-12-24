@@ -11,14 +11,14 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.bakir.makhzan"
+        applicationId = "com.bakir.makhzan.show"
         minSdk = 29
         targetSdk = 35
-        versionCode = 20
-        versionName = "0.9.6"
+        versionCode = 21
+        versionName = "1.0.0"
     }
 
-    // مفتاح تجريبي لتثبيت الـ APK مباشرة (نفس مفتاح الإصدار القديم فيُثبَّت فوقه وتبقى البيانات).
+    // مفتاح تجريبي لتثبيت الـ APK مباشرة (هوية مستقلة لنسخة العرض).
     // للنشر العام أنشئ مفتاحاً خاصاً بك.
     signingConfigs {
         val standardDebug = getByName("debug")

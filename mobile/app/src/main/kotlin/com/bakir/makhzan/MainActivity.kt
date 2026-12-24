@@ -58,7 +58,6 @@ class MainActivity : ComponentActivity() {
         } else {window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);locked.value=false}
         AppForeground.visible = true
         AndroidNotifier.clearChanges(this) // ما وصل قبل الفتح صار ظاهراً في التطبيق؛ الجديد بعده يظهر دائماً
-        vm.refreshNow() // عند العودة للتطبيق: التقط ما فات فوراً
     }
 
     override fun onStop() {

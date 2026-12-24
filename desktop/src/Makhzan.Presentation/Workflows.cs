@@ -376,6 +376,7 @@ public sealed class Workflows(AppModel app, IDialogService dialogs, INotificatio
     {
         if (!app.Access.CanFollowUp || !app.Access.CanSendReminders) return;
         var message = statement ? Messaging.Statement(c) : Messaging.ReminderFor(c);
+        if (app.IsShowcase) { await ShowMessageAsync(message).ConfigureAwait(true); return; }
         var phone = Core.Logic.Phone.Normalize(message.Phone);
         if (phone.Length == 0) { notify.Show("أضف رقم هاتف صالحاً", true); return; }
         if (!sms && message.Card is { } card)

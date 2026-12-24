@@ -147,7 +147,7 @@ class MessagingTest {
         assertEquals("c-rafidain", m.customerId)
         assertTrue(m.text.contains("A-0001"))
         assertTrue(m.text.contains("مطعم الرافدين"))
-        assertTrue(m.text.contains("*مخزن ئاڤا*"))
+        assertTrue(m.text.contains("*باكر شو*"))
         assertNotNull(m.balance)
         assertEquals("0770 123 4567", m.phone)
     }
@@ -161,7 +161,7 @@ class MessagingTest {
         val c = db.customers.first { it.id == "c-ahmed" }
         val rem = ms.reminderFor(c)
         assertTrue(rem.text.contains("أحمد الساعدي"))
-        assertTrue(rem.text.contains("مخزن ئاڤا"))
+        assertTrue(rem.text.contains("باكر شو"))
         assertTrue(rem.text.contains("د.ع"))
         assertEquals("9647901234567", com.bakir.makhzan.core.logic.Phone.normalize(rem.phone))
         assertNull(ms.paymentReceipt(Payment(id = "x", customerId = "nobody")))
@@ -195,9 +195,9 @@ class MessagingTest {
         assertEquals("مطعم الرافدين", card.customer)
         assertEquals(ReceiptCards.customerCode("c-rafidain"), card.code)
         assertTrue(card.entries.isNotEmpty() && card.hasHighlight)
-        assertEquals("مخزن ئاڤا", card.brand) // اسم محل الخادم يظهر كما هو
-        assertEquals("مخزن ئاڤا", ReceiptBrand.name("المخزن")) // والاسم الافتراضي العام يُستبدل بعلامة العميل
-        assertEquals("مخزن ئاڤا", ReceiptBrand.name("  "))
+        assertEquals("باكر شو", card.brand) // اسم محل الخادم يظهر كما هو
+        assertEquals("باكر شو", ReceiptBrand.name("المخزن")) // والاسم الافتراضي العام يُستبدل بعلامة العميل
+        assertEquals("باكر شو", ReceiptBrand.name("  "))
     }
 
     @Test

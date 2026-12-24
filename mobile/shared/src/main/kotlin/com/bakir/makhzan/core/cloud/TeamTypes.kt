@@ -1,5 +1,6 @@
 package com.bakir.makhzan.core.cloud
 data class TeamMember(val id: String, val name: String, val role: String)
+@kotlinx.serialization.Serializable
 data class TeamMessage(val id: String, val sender: String, val name: String, val body: String, val at: String, val cursor: String, val pending: Boolean = false, val bookingId:String="", val bookingKind:String="")
 @kotlinx.serialization.Serializable
 data class ActivityEntry(

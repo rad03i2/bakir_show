@@ -48,7 +48,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bakir.makhzan.Boot
 import com.bakir.makhzan.MakhzanViewModel
-import com.bakir.makhzan.Session
 import com.bakir.makhzan.UiSounds
 import com.bakir.makhzan.presentation.NoticeTarget
 import com.bakir.makhzan.presentation.ProductCatalog
@@ -176,8 +175,6 @@ fun MakhzanApp(vm: MakhzanViewModel, sounds: UiSounds) {
 
 @Composable
 private fun Root(vm: MakhzanViewModel, sounds: UiSounds) {
-    val session by vm.session.collectAsStateWithLifecycle()
-    val askAdopt by vm.askAdopt.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(Unit) {
         vm.messages.collect { m ->
@@ -193,26 +190,7 @@ private fun Root(vm: MakhzanViewModel, sounds: UiSounds) {
             if (r.isError) launch { snackbar.showSnackbar(ToastVisuals(r.text, true)) }
         }
     }
-    Box(Modifier.fillMaxSize()) {
-        when (val s = session) {
-            is Session.SignedOut -> LoginScreen(s.message, s.busy, vm::login)
-            Session.SignedIn -> MainScaffold(vm, snackbar, sounds)
-        }
-        if (session is Session.SignedOut) {
-            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter)) { MkToast(it) }
-        }
-    }
-    if (askAdopt) {
-        AlertDialog(
-            onDismissRequest = {},
-            modifier = Modifier.tapSounds(),
-            containerColor = Mk.c.surface,
-            title = { Text("بيانات على هذا الجهاز", fontWeight = FontWeight.Bold) },
-            text = { Text("وُجدت بيانات على هذا الجهاز من قبل تسجيل الدخول. هل ترفعها إلى حساب المحل في السحابة؟ (إن اخترت «لا» تُمسح من هذا الجهاز)", color = Mk.c.inkSoft) },
-            confirmButton = { TextButton(onClick = { vm.resolveAdopt(true) }) { Text("نعم، ارفعها", color = Mk.c.brand, fontWeight = FontWeight.Bold) } },
-            dismissButton = { TextButton(onClick = { vm.resolveAdopt(false) }) { Text("لا، امسحها", color = Mk.c.neg) } },
-        )
-    }
+    MainScaffold(vm, snackbar, sounds)
 }
 
 @Composable
@@ -221,7 +199,7 @@ private fun FailedScreen(path: String) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("تعذّر فتح البيانات", style = MaterialTheme.typography.titleLarge, color = Mk.c.ink)
             Text(
-                "لم يتم تعديل أي شيء. أغلق التطبيق وأعد تشغيله، وإن تكرر الخطأ فاحتفظ بملف البيانات أو اطلب من المدير استرجاعها من السحابة:\n$path",
+                "لم يتم تعديل أي شيء. أغلق التطبيق وأعد تشغيله، وإن تكرر الخطأ فاحتفظ بملف البيانات المحلي:\n$path",
                 Modifier.padding(top = 12.dp), color = Mk.c.inkSoft,
             )
         }
@@ -232,7 +210,7 @@ private fun FailedScreen(path: String) {
 private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, sounds: UiSounds) {
     val state: AppState = vm.state.collectAsStateWithLifecycle().value ?: return
     val sync by vm.sync.collectAsStateWithLifecycle()
-    val update by vm.updates.ui.collectAsStateWithLifecycle()
+    val update = com.bakir.makhzan.presentation.UpdateUi()
     val usersUi by vm.users.collectAsStateWithLifecycle()
     val soundsOn by sounds.enabled.collectAsStateWithLifecycle()
     // الإجراءات المحفوظة (remember) يجب ألا تلتقط نسخة قديمة من الحالة: نقرأها دائماً عبر هذا المرجع
@@ -252,45 +230,8 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
     val tab = tabs.firstOrNull { it.name == tabName } ?: Tab.Home
     val pages = remember { mutableStateListOf<Page>() }
     var overlay by remember { mutableStateOf<Overlay?>(null) }
-    var awaitingSend by remember { mutableStateOf<Triple<ComposedMessage, String, OutboundMessage?>?>(null) }
-    val sendScope = androidx.compose.runtime.rememberCoroutineScope()
-    var openingMessage by remember { mutableStateOf(false) }
     fun sendDirect(customer: Customer, statement: Boolean, sms: Boolean) {
-        if (openingMessage || awaitingSend != null || !current.access.canFollowUp || !current.access.canSendReminders) return
-        val message = if (statement) vm.statement(customer) else vm.reminderFor(customer)
-        val digits = com.bakir.makhzan.core.logic.Phone.normalize(message.phone)
-        if (digits.isEmpty()) { vm.notify("أضف رقم هاتف صالحاً", true); return }
-        openingMessage = true
-        sendScope.launch {
-            try {
-                val card = message.card
-                val file = if (!sms && card != null) withContext(Dispatchers.IO) {
-                    try { ReceiptImage.savePng(context, card, java.util.UUID.randomUUID().toString()) } catch (_: Exception) { null }
-                } else null
-                val opened = if (sms) Launch.sms(context, digits, message.text)
-                    else (file != null && Launch.whatsappImage(context, file, message.text, digits)) || Launch.openUrl(context, vm.whatsAppLink(message, message.text))
-                if (opened) {
-                    val queued = if (statement) null else current.db.messages.firstOrNull { !it.deleted && it.customerId == customer.id && it.kind == "reminder" && it.status == "queued" }
-                    awaitingSend = Triple(message.copy(channel = if (sms) "sms" else "whatsapp"), message.text, queued)
-                }
-                else vm.notify("تعذّر فتح تطبيق الرسائل", true)
-            } finally { openingMessage = false }
-        }
-    }
-
-    // الإشعارات خارج التطبيق تحتاج استثناء توفير البطارية: نطلبه مرة بعد الدخول (ويبقى الزر والحالة في «المزيد»)
-    var batteryExempt by remember { mutableStateOf(BackgroundGuard.isExempt(context)) }
-    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { batteryExempt = BackgroundGuard.isExempt(context) }
-    LaunchedEffect(Unit) {
-        val prefs = context.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE)
-        val key = "asked_battery_exempt"
-        if (!batteryExempt && !prefs.getBoolean(key, false)) {
-            prefs.edit().putBoolean(key, true).apply()
-            overlay = Overlay.Confirm(
-                "لتصلك إشعارات المحل فوراً حتى والتطبيق مغلق أو الشاشة مطفأة، اسمح للمخزن بالعمل في الخلفية (إيقاف توفير البطارية له). اضغط «السماح» ثم «السماح» في نافذة النظام.",
-                "السماح", false,
-            ) { Launch.backgroundSettings(context) }
-        }
+        overlay = Overlay.Message(if (statement) vm.statement(customer) else vm.reminderFor(customer))
     }
 
     val homeList = rememberLazyListState()
@@ -477,12 +418,11 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                         soundsOn = soundsOn,
                         actions = MoreActions(
                             onToggleSounds = { sounds.setEnabled(it) },
-                                onCheckUpdate = vm::checkUpdate, onInstallUpdate = vm::installUpdate,
+                                onCheckUpdate = {}, onInstallUpdate = {},
                             onOpenTransactions = { pages.add(Page.Transactions) }, onOpenTrucks = { pages.add(Page.Trucks) },
                             onOpenUsers = { pages.add(Page.Users); if (!usersUi.loaded) vm.loadUsers() },
                             onOpenReminders = { pages.add(Page.FollowUp) },
-                            onBackgroundSettings = { Launch.backgroundSettings(context) },
-                            onAutostartSettings = { Launch.autostartSettings(context) }, batteryExempt = batteryExempt, onSaleMode = vm::setSaleMode,
+                            onBackgroundSettings = {}, onSaleMode = vm::setSaleMode,
                         ),
                         listState = moreList,
                     )
@@ -563,12 +503,6 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
     }
 
     // ------------------------------------------------------------ النوافذ
-    awaitingSend?.let { pending ->
-        AlertDialog(onDismissRequest = { awaitingSend = null }, title = { Text("هل أرسلت الرسالة؟") },
-            text = { Text("أكد الإرسال بعد إتمامه في تطبيق الرسائل. إذا لم ترسلها سيبقى الحساب في المتابعة.") },
-            confirmButton = { TextButton(onClick = { awaitingSend = null; vm.recordSent(pending.first, pending.second, pending.third) }) { Text("نعم، أرسلتها") } },
-            dismissButton = { TextButton(onClick = { awaitingSend = null }) { Text("لم أرسل") } })
-    }
     when (val o = overlay) {
         null -> Unit
         Overlay.QuickAdd -> QuickAddSheet(
@@ -692,20 +626,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
             MessageSheet(
                 o.message,
                 preview = image?.second,
-                onSend = { text ->
-                    val file = image?.first
-                    val digits = com.bakir.makhzan.core.logic.Phone.normalize(o.message.phone)
-                    val sent = if (file != null && Launch.whatsappImage(context, file, text, digits)) {
-                        true
-                    } else {
-                        val link = vm.whatsAppLink(o.message, text) // واتساب غير مثبّت أو تعذّرت الصورة: رابط wa.me بالنص
-                        link.isNotEmpty() && Launch.openUrl(context, link)
-                    }
-                    if (sent) {
-                        awaitingSend = Triple(o.message, text, o.existing)
-                    }
-                    sent
-                },
+                onSend = { false },
                 onCopy = { Launch.copy(context, it); vm.notify("تم نسخ النص") },
                 onDismiss = { if (overlay is Overlay.Message) overlay = null },
             )

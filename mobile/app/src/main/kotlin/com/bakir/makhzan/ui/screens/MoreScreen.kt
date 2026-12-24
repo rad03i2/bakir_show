@@ -87,7 +87,6 @@ fun MoreScreen(
     val tapCue = LocalTapCue.current
     val me = state.me
     val acc = state.access
-    var backgroundExpanded by remember { mutableStateOf(false) }
     var additionalExpanded by remember { mutableStateOf(false) }
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { ScreenHeader("المزيد", state.shopName, Modifier.statusBarsPadding()) }
@@ -136,26 +135,9 @@ fun MoreScreen(
                 }
             }
         }
-        // الإشعارات والعمل في الخلفية
         item {
             SurfaceCard(Modifier.padding(horizontal = HPad)) {
-                NavRow("الإشعارات والعمل في الخلفية", Ph.Bell) { backgroundExpanded = !backgroundExpanded }
-                if (backgroundExpanded) Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        IconTile(Ph.Bell, c.warn, c.warnSoft, size = 46.dp)
-                        Column(Modifier.weight(1f)) {
-                            Text("الإشعارات والعمل في الخلفية", style = MaterialTheme.typography.titleSmall, color = c.ink)
-                            Text("تصلك إشعارات فورية بكل إضافة أو تعديل من المدراء والمشرفين والأجهزة الأخرى.", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
-                        }
-                    }
-                    if (actions.batteryExempt) {
-                        Text("الحالة: مسموح بالعمل في الخلفية. إن تأخرت الإشعارات على جهازك فاسمح أيضاً بالتشغيل التلقائي من الزر الثاني.", style = MaterialTheme.typography.bodySmall, color = c.sale)
-                    } else {
-                        Text("الحالة: توفير البطارية قد يؤخر الإشعارات أو يمنعها والتطبيق مغلق. اضغط «السماح بالعمل في الخلفية» ثم «السماح».", style = MaterialTheme.typography.bodySmall, color = c.neg)
-                    }
-                    OutlinedSheetButton(if (actions.batteryExempt) "ضبط الإشعارات والبطارية" else "السماح بالعمل في الخلفية", Ph.GearSix, actions.onBackgroundSettings)
-                    OutlinedSheetButton("التشغيل التلقائي (شاومي، سامسونج، هواوي...)", Ph.Lightning, actions.onAutostartSettings)
-                }
+                Text("نسخة عرض محلية", Modifier.padding(16.dp), color = c.brand, style = MaterialTheme.typography.titleSmall)
             }
         }
 
@@ -187,8 +169,6 @@ fun MoreScreen(
             }
         }
 
-        // التحديث
-        item { UpdateCard(update, version, actions, Modifier.padding(horizontal = HPad)) }
 
         // حول
         item {
@@ -200,7 +180,7 @@ fun MoreScreen(
                     }
                     InfoRow("الإصدار", version)
                     Text("برمجة وتصميم رضوان عبد الهادي", style = MaterialTheme.typography.bodySmall, color = c.inkSoft)
-                    InfoRow("آخر مزامنة", sync.lastSyncText())
+                    InfoRow("حفظ البيانات", "على هذا الجهاز فقط")
                     InfoRow("رمز هذا الجهاز", deviceCode)
                     InfoRow("العملة", "${com.bakir.makhzan.core.model.Money.SYMBOL} (دينار عراقي)")
                 }

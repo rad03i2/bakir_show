@@ -25,7 +25,7 @@ public sealed class WindowsUpdateService : IUpdateService
         _requestExit = requestExit;
         try
         {
-            var mgr = new UpdateManager(new GithubSource($"https://github.com/{repo ?? "rad03i2/bakir"}", null, false));
+            var mgr = new UpdateManager(new GithubSource($"https://github.com/{repo ?? "rad03i2/bakir_show"}", null, false));
             _velopack = mgr.IsInstalled ? mgr : null;
         }
         catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or IOException)
@@ -65,7 +65,7 @@ public sealed class WindowsUpdateService : IUpdateService
         }
 
         var v = _pending.TargetFullRelease.Version.ToString();
-        return new UpdateCheck(true, new ReleaseInfo(v, "v" + v, notes, null, null, null, $"https://github.com/rad03i2/bakir/releases/tag/v{v}"), CurrentVersion);
+        return new UpdateCheck(true, new ReleaseInfo(v, "v" + v, notes, null, null, null, $"https://github.com/rad03i2/bakir_show/releases/tag/v{v}"), CurrentVersion);
     }
 
     public async Task DownloadAndInstallAsync(ReleaseInfo release, IProgress<double> progress, CancellationToken ct = default)

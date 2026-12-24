@@ -25,7 +25,7 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             // نسخة واحدة فقط (وإلا سيكتب اثنان على نفس ملف البيانات). الثانية توقظ الأولى (قد تكون مخفية في الشريط) وتنتهي.
-            _single = new SingleInstance("MakhzanSingleInstance");
+            _single = new SingleInstance("BakirShowSingleInstance");
             if (!_single.IsFirst)
             {
                 if (!_single.SignalFirst())
@@ -41,14 +41,11 @@ public partial class App : Application
                 return;
             }
 
-            // المجلد نفسه في كل الإصدارات (%APPDATA%\Makhzan): data.json (نسخة محلية من بيانات السحابة) و sync.json و session.bin و ui.json
-            var dataDir = Environment.GetEnvironmentVariable("MAKHZAN_DATA_DIR")
-                          ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Makhzan");
+            var dataDir = Environment.GetEnvironmentVariable("BAKIR_SHOW_DATA_DIR")
+                          ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BakirShow");
             var store = new FileDatabaseStore(dataDir);
-            var syncStore = new FileSyncStateStore(dataDir);
-            var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
-            var cloud = new SupabaseCloud(http, CloudConfig.Production, new DpapiSessionStore(dataDir));
-            var updates = new WindowsUpdateService(http, () => desktop.Shutdown());
+            var demo = new Showcase(store, DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(3)).DateTime));
+            var updates = new ShowVersion();
 
             AppLockStore.Initialize(dataDir);
             ThemeService.LoadAndApply(dataDir); // يقرأ ui.json (المظهر والأصوات)
@@ -94,22 +91,18 @@ public partial class App : Application
             {
                 _tray?.Dispose();
                 main.Dispose();
-                cloud.Dispose();
-                http.Dispose();
                 store.Dispose();
                 _single?.Dispose();
             };
 
             var info = new AppInfo(updates.CurrentVersion, store.DataPath, "windows", "ويندوز — " + Environment.MachineName);
             var host = new HostServices(
-                store, syncStore, cloud, cloud,
+                demo, demo, demo, demo,
                 new AvaloniaLauncher(() => TopLevel.GetTopLevel(window)),
                 updates,
                 info,
-                RealtimeFactory: (shop, deviceId) => new RealtimeClient(
-                    () => new WebSocketAdapter(), RealtimeClient.UriFor(CloudConfig.Production), RealtimeClient.ChannelFor(shop), deviceId),
+                AutoSync: false,
                 SystemNotifier: new PopupNotifier(() => window, ShowMain, key => Dispatcher.UIThread.Post(() => main.Shell?.OpenNotice(key))),
-                Startup: new WindowsStartup(),
                 Sounds: sounds);
 
             // تظهر النافذة فوراً بشاشة تحميل، ثم تُقرأ البيانات دون تجميد الواجهة
@@ -125,14 +118,14 @@ public partial class App : Application
         try
         {
             using var icon = AssetLoader.Open(new Uri("avares://Makhzan/Assets/logo.png"));
-            var open = new NativeMenuItem("فتح مخزن ئاڤا");
+            var open = new NativeMenuItem("فتح باكر شو");
             open.Click += (_, _) => show();
             var quit = new NativeMenuItem("خروج");
             quit.Click += (_, _) => exit();
             _tray = new TrayIcon
             {
                 Icon = new WindowIcon(icon),
-                ToolTipText = "مخزن ئاڤا",
+                ToolTipText = "باكر شو",
                 Menu = new NativeMenu { open, new NativeMenuItemSeparator(), quit },
             };
             _tray.Clicked += (_, _) => show();

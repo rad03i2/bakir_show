@@ -68,6 +68,7 @@ data class TableStats(val total: Int, val active: Int, val checksum: String)
 data class StatsInfo(val tables: Map<String, TableStats>, val negativeStockProducts: Int?, val queuedReminders: Int?)
 
 /** مستخدم في المحل (يراه المدير فقط). */
+@Serializable
 data class CloudUser(
     val id: String = "",
     val email: String = "",

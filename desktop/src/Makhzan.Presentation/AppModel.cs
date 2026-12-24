@@ -56,6 +56,8 @@ public sealed class AppModel : ObservableObject, ISyncHost, IDisposable
 
     public MeInfo? Me => Access.Me;
 
+    public bool IsShowcase => Me?.ShopId == "bakir-show";
+
     /// <summary>طابع تعديل جديد: وقت الجهاز + فرق ساعة الخادم، ويزداد دائماً.</summary>
     public long Now
     {
@@ -128,7 +130,7 @@ public sealed class AppModel : ObservableObject, ISyncHost, IDisposable
         {
             var before = Db;
             var next = change(before);
-            Sync.MarkDiff(before, next);
+            if (!IsShowcase) Sync.MarkDiff(before, next);
             _syncStore?.Save(Sync); // حالة المزامنة أولاً ثم البيانات: انقطاع بينهما لا يُضيع التعديل
             Assign(next);
         }

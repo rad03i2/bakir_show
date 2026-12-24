@@ -1,0 +1,63 @@
+name: Test and package Bakir Show
+on:
+  workflow_call:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - run: node demo/generate.mjs --check
+      - run: dotnet test desktop/Makhzan.sln
+      - run: ./scripts/release.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BakirShow-Windows
+          path: build/dist/*
+          if-no-files-found: error
+  smoke:
+    needs: windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: BakirShow-Windows }
+      - shell: pwsh
+        run: |
+          $env:BAKIR_SHOW_DATA_DIR = Join-Path $env:RUNNER_TEMP 'show-smoke'
+          $p = Start-Process -FilePath (Get-Item 'BakirShow-*-windows-x64.exe').FullName -PassThru
+          Start-Sleep -Seconds 12
+          if ($p.HasExited) { throw "Startup failed ($($p.ExitCode))" }
+          Stop-Process -Id $p.Id -Force
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: JAVA_HOME="${JAVA_HOME_21_X64:-$JAVA_HOME}" bash -c 'yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses' > /dev/null 2>&1 || true
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew :shared:test :app:assembleRelease :app:testDebugUnitTest
+        working-directory: mobile
+      - name: Verify final APK, package, offline permissions and fixtures
+        run: |
+          ver=$(grep -oP '(?<=<Version>)[^<]+' desktop/Directory.Build.props)
+          apk=mobile/app/build/outputs/apk/release/app-release.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify "$apk"
+          "$tools/aapt" dump badging "$apk" > badging.txt
+          head -1 badging.txt
+          grep -F "package: name='com.bakir.makhzan.show'" badging.txt
+          grep -F "versionName='$ver'" badging.txt
+          if grep -E 'android.permission.(INTERNET|RECEIVE_BOOT_COMPLETED|FOREGROUND_SERVICE)' badging.txt; then exit 1; fi
+          for file in database.json team.json; do unzip -p "$apk" "$file" | cmp - "demo/assets/$file"; done
+          mkdir -p build/dist
+          cp "$apk" "build/dist/BakirShow-$ver.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BakirShow-Android
+          path: build/dist/*.apk
+          if-no-files-found: error

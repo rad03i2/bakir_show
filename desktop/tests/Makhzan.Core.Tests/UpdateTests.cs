@@ -8,7 +8,7 @@ namespace Makhzan.Core.Tests;
 public sealed class UpdateTests
 {
     private const string Release = """
-        {"tag_name":"v0.4.1","draft":false,"body":"تحسينات","html_url":"https://github.com/rad03i2/bakir/releases/tag/v0.4.1",
+        {"tag_name":"v0.4.1","draft":false,"body":"تحسينات","html_url":"https://github.com/rad03i2/bakir_show/releases/tag/v0.4.1",
          "assets":[{"name":"Makhzan-0.4.1-windows-x64.exe","browser_download_url":"https://dl/Makhzan-0.4.1-windows-x64.exe"},
                    {"name":"Makhzan-0.4.1.apk","browser_download_url":"https://dl/Makhzan-0.4.1.apk"},
                    {"name":"SHA256SUMS.txt","browser_download_url":"https://dl/sums"}]}
@@ -66,7 +66,7 @@ public sealed class UpdateTests
 #pragma warning restore CA5351, CA1308
         using var http = new HttpClient(new Handler(url => url switch
         {
-            var u when u.StartsWith("https://api.github.com/repos/rad03i2/bakir/releases/latest", StringComparison.Ordinal) =>
+            var u when u.StartsWith("https://api.github.com/repos/rad03i2/bakir_show/releases/latest", StringComparison.Ordinal) =>
                 new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Release) },
             "https://dl/sums" => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($"{hash}  Makhzan-0.4.1-windows-x64.exe\n") },
             "https://dl/Makhzan-0.4.1-windows-x64.exe" => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(payload) },

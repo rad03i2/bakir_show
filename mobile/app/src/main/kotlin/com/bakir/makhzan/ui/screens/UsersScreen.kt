@@ -51,9 +51,8 @@ fun UsersScreen(ui: UsersUi, actions: UsersActions, modifier: Modifier = Modifie
     val c = Mk.c
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            ScreenHeader("المستخدمون", "مديرون ومشرفون بصلاحيات", Modifier.statusBarsPadding(), onBack = actions.onBack) {
+            ScreenHeader("المستخدمون", "مديرو نسخة العرض المحلية", Modifier.statusBarsPadding(), onBack = actions.onBack) {
                 RoundIconButton(Ph.ArrowsClockwise, "تحديث", actions.onRefresh)
-                RoundIconButton(Ph.UserPlus, "مستخدم جديد", actions.onNew, tint = Color.White, bg = c.brand)
             }
         }
         ui.error?.let {
@@ -85,11 +84,6 @@ private fun UserCard(u: UserItem, actions: UsersActions, modifier: Modifier) {
                     Text(listOf(u.lastSeen, u.devicesText).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = c.inkFaint)
                 }
                 Pill(u.statusText, if (u.active) c.sale else c.neg, if (u.active) c.saleSoft else c.negSoft, dot = true)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                SmallTextButton("الصلاحيات", Ph.UserGear, Modifier.weight(1f)) { actions.onEdit(u) }
-                SmallTextButton("كلمة المرور", Ph.Key, Modifier.weight(1f)) { actions.onPassword(u) }
-                if (u.canToggle) SmallTextButton(u.toggleText, if (u.active) Ph.XCircle else Ph.CheckCircle, Modifier.weight(1f), danger = u.active) { actions.onToggle(u) }
             }
         }
     }

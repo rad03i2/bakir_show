@@ -35,7 +35,7 @@ class CorruptDownloadException : IOException("الملف المنزَّل تال
  * يبحث عن أحدث إصدار على GitHub (Releases) ويقارنه بالحالي، وينزّله مع التحقق من SHA-256 إن وُجد ملف SHA256SUMS.txt.
  * الاختيار: ملف ينتهي بـ «-windows-x64.exe» لويندوز، و«.apk» لأندرويد. مطابق لـ Makhzan.Core.Updates.UpdateChecker.
  */
-class UpdateChecker(private val http: HttpTransport, private val repo: String = "rad03i2/bakir") {
+class UpdateChecker(private val http: HttpTransport, private val repo: String = "rad03i2/bakir_show") {
     suspend fun check(currentVersion: String): UpdateCheck {
         val res = http.execute(
             "GET", apiUrl(repo),

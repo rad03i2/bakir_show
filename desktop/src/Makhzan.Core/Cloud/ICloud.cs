@@ -7,11 +7,6 @@ public sealed record CloudConfig(string Url, string Key)
 {
     public const string UsernameDomain = "users.makhzan.invalid";
 
-    /// <summary>مشروع الإنتاج. يمكن تجاوزه بمتغيري البيئة MAKHZAN_CLOUD_URL و MAKHZAN_CLOUD_KEY (للاختبار).</summary>
-    public static CloudConfig Production { get; } = new(
-        Environment.GetEnvironmentVariable("MAKHZAN_CLOUD_URL") ?? "https://lyhmuifjxwuutgnukugf.supabase.co",
-        Environment.GetEnvironmentVariable("MAKHZAN_CLOUD_KEY") ?? "sb_publishable_j449jC9kw0dTkUeDY2TN2w_gPrsmOXi");
-
     /// <summary>اسم المستخدم بلا @ يُحوَّل إلى بريد داخلي (يطابق ما تنشئه دالة admin-users).</summary>
     public static string LoginEmail(string login)
     {

@@ -420,7 +420,7 @@ class ScreensTest {
         var attempted: Pair<String, String>? = null
         rule.setContent { Host { LoginScreen("اسم المستخدم أو كلمة المرور غير صحيحة", false, { a, b -> attempted = a to b }) } }
         rule.onNodeWithText("اسم المستخدم أو كلمة المرور غير صحيحة").assertIsDisplayed()
-        rule.onNodeWithText("مخزن ئاڤا").assertIsDisplayed()
+        rule.onNodeWithText("باكر شو").assertIsDisplayed()
         rule.onNodeWithText("اسم المستخدم").performTextInput("ahmed")
         rule.onNodeWithText("كلمة المرور").performTextInput("secret123")
         // مخفية بنقاط حتى تُضغط العين
@@ -454,7 +454,7 @@ class ScreensTest {
     }
 
     @Test
-    fun more_screen_has_update_and_no_sync_card_export_or_shop_settings() {
+    fun more_screen_describes_local_data_only() {
         rule.setContent {
             Host {
                 MoreScreen(demo, SyncUi(SyncStatus.Idle, 0, 1_800_000_000_000), UpdateUi(UpdateState.Available, "يتوفر إصدار جديد: 0.5.0", latestVersion = "0.5.0", notes = "- تحسينات"), "0.4.0", "A", noMore)
@@ -465,10 +465,10 @@ class ScreensTest {
         rule.onAllNodesWithText("تصدير", substring = true).assertCountEquals(0)
         shot("more-1")
         scrollTo(4)
-        rule.onNodeWithText("الإشعارات والعمل في الخلفية").assertExists()
+        rule.onNodeWithText("نسخة عرض محلية").assertExists()
         shot("more-2")
         scrollTo(5)
-        rule.onNodeWithText("تحديث التطبيق").assertIsDisplayed()
+        rule.onAllNodesWithText("تحديث التطبيق").assertCountEquals(0)
         shot("more-3")
     }
 
@@ -618,7 +618,7 @@ class ScreensTest {
         var copied: String? = null
         val preview = com.bakir.makhzan.ReceiptImage.render(androidx.test.core.app.ApplicationProvider.getApplicationContext(), m.card!!)
         rule.setContent { Host { MessageSheet(m, preview, { true }, { copied = it }, {}) } }
-        rule.onNodeWithText("إرسال عبر واتساب").assertIsDisplayed()
+        rule.onAllNodesWithText("إرسال عبر واتساب").assertCountEquals(0)
         rule.onNodeWithText("نسخ النص").performClick()
         assert(copied?.contains("وصل قبض رقم A-0003") == true)
         shot("message-sheet")

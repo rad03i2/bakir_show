@@ -32,3 +32,5 @@ tasks.test {
     systemProperty("sounds.dir", rootProject.file("../design/sounds").absolutePath)
     testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
+
+sourceSets.main { resources.srcDir(rootProject.file("../demo/assets")) }

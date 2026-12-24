@@ -262,13 +262,9 @@ fun MessageSheet(
     var error by remember { mutableStateOf<String?>(null) }
     val canSend = Phone.normalize(message.phone).isNotEmpty()
     EditorSheet(
-        message.title, if (!canSend) "لا يوجد رقم واتساب صالح لهذا الزبون" else if (message.card != null) "تُفتح محادثة الزبون في واتساب والصورة مرفقة، اضغط «إرسال» فقط" else "تُفتح المحادثة في واتساب بهذا النص", onDismiss,
+        message.title, "معاينة محلية فقط. الإرسال إلى أرقام العرض معطّل.", onDismiss,
         footer = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                PrimaryButton("إرسال عبر واتساب", Ph.PaperPlaneTiltFill, {
-                    if (!canSend) error = "أضف رقم هاتف صالحاً للزبون أولاً (من تعديل الزبون)"
-                    else if (onSend(text)) onDismiss() else error = "تعذّر فتح واتساب. يمكنك نسخ النص وإرساله يدوياً."
-                }, color = c.sale)
                 OutlinedSheetButton("نسخ النص", Ph.Copy) { onCopy(text) }
             }
         },

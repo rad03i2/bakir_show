@@ -7,12 +7,6 @@ data class CloudConfig(val url: String, val key: String) {
     companion object {
         const val USERNAME_DOMAIN = "users.makhzan.invalid"
 
-        /** مشروع الإنتاج. */
-        val PRODUCTION = CloudConfig(
-            "https://lyhmuifjxwuutgnukugf.supabase.co",
-            "sb_publishable_j449jC9kw0dTkUeDY2TN2w_gPrsmOXi",
-        )
-
         /** اسم المستخدم بلا @ يُحوَّل إلى بريد داخلي (يطابق ما تنشئه دالة admin-users). */
         fun loginEmail(login: String): String {
             val l = login.trim()

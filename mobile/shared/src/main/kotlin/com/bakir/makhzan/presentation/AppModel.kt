@@ -157,7 +157,7 @@ class AppModel(
     fun commit(change: (Database) -> Database): String? = synchronized(lock) {
         val before = db
         val next = change(before)
-        syncState.markDiff(before, next)
+        if (me?.shopId != "bakir-show") syncState.markDiff(before, next)
         syncStore?.save(syncState) // حالة المزامنة أولاً، ثم البيانات: انقطاع بينهما لا يُضيع التعديل
         replace(next)
     }

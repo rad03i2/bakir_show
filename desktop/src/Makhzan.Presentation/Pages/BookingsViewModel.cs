@@ -187,7 +187,7 @@ public sealed partial class BookingsViewModel : PageViewModel
             Id = _editingId ?? Guid.NewGuid().ToString(), CustomerId = customer.Id, Name = Name.Trim(), Phone = Phone.Trim(),
             Location = Location.Trim(), Date = Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "", Time = Time.Trim(),
             Payment = PaymentMode switch { 0 => "cash", 1 => "debt", _ => "" }, Status = "confirmed", Lines = Lines.Select(l => l.Line!).ToArray(),
-            Reminders = reminders, Actor = App.Me?.FullName ?? "", UpdatedAt = stamp, Pending = true,
+            Reminders = reminders, Actor = App.Me?.FullName ?? "", UpdatedAt = stamp, Pending = !App.IsShowcase,
         };
         Error = BookingRules.Validate(booking) ?? "";
         if (Error.Length > 0) return;
@@ -209,7 +209,7 @@ public sealed partial class BookingsViewModel : PageViewModel
         if (!CanChange || Detail?.Model is not { } b || status is not ("delivered" or "cancelled")) return;
         var prompt = status == "delivered" ? "هل تم تسليم الطلب وتسجيل البيع؟ لا يُخصم المخزون ولا يُسجّل الدين من الحجز نفسه." : "إلغاء هذا الحجز وإيقاف تذكيراته؟ سيبقى في السجل.";
         if (!await _dialogs.ConfirmAsync(prompt, status == "delivered" ? "تم التسليم" : "إلغاء الحجز", status == "cancelled").ConfigureAwait(true)) return;
-        await App.CommitAsync(db => db with { Bookings = db.Bookings.Select(x => x.Id == b.Id ? x with { Status = status, Actor = App.Me?.FullName ?? "", UpdatedAt = App.Now, Pending = true } : x).ToArray() }).ConfigureAwait(true);
+        await App.CommitAsync(db => db with { Bookings = db.Bookings.Select(x => x.Id == b.Id ? x with { Status = status, Actor = App.Me?.FullName ?? "", UpdatedAt = App.Now, Pending = !App.IsShowcase } : x).ToArray() }).ConfigureAwait(true);
         _notify.Show("تم تحديث الحجز");
     }
 }

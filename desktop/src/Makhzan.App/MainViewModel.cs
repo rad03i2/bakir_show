@@ -88,7 +88,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             var ui = SynchronizationContext.Current;
             _model = await AppModel.LoadAsync(host.Store, host.Clock ?? new SystemClock(), Toasts, host.SyncStore, ui);
-            if (host.Auth.HasSession && _model.Sync.Me is not null)
+            if (host.Cloud is Showcase || (host.Auth.HasSession && _model.Sync.Me is not null))
             {
                 await Dispatcher.UIThread.InvokeAsync(EnterShell); // نعمل من المخزَّن حتى دون اتصال
             }
@@ -104,7 +104,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         catch (DataCorruptedException ex)
         {
             await Dispatcher.UIThread.InvokeAsync(() =>
-                FatalMessage = $"تعذّرت قراءة ملف البيانات، ولم يتم تعديل أي شيء:\n{Display.Ltr(ex.Path)}\n\nأغلق البرنامج واحتفظ بالملف، أو اتصل بالمدير لاسترجاع بياناتك من السحابة.");
+                FatalMessage = $"تعذّرت قراءة ملف البيانات، ولم يتم تعديل أي شيء:\n{Display.Ltr(ex.Path)}\n\nأغلق البرنامج واحتفظ بالملف، فبيانات العرض محفوظة على هذا الجهاز فقط.");
         }
         finally
         {

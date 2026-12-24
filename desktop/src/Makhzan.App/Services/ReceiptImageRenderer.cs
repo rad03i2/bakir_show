@@ -48,7 +48,7 @@ public static class ReceiptImageRenderer
     /// <summary>يحفظ الصورة PNG في مجلد مؤقت ويعيد مسارها.</summary>
     public static string SavePng(ReceiptCard card, string name)
     {
-        var dir = Path.Combine(Path.GetTempPath(), "Makhzan", "receipts");
+        var dir = Path.Combine(Path.GetTempPath(), "BakirShow", "receipts");
         Directory.CreateDirectory(dir);
         foreach (var old in Directory.EnumerateFiles(dir, "*.png").Where(f => File.GetLastWriteTimeUtc(f) < DateTime.UtcNow.AddHours(-6)))
         {

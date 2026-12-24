@@ -70,7 +70,7 @@ internal object AppLock {
     fun authenticate(c:Context,onUnlock:()->Unit,onError:(String)->Unit){
         val a=activity(c) ?: return
         runCatching {
-            BiometricPrompt.Builder(a).setTitle("فتح مخزن ئاڤا").setSubtitle("تحقق بالبصمة أو استخدم كلمة مرور التطبيق")
+            BiometricPrompt.Builder(a).setTitle("فتح باكر شو").setSubtitle("تحقق بالبصمة أو استخدم كلمة مرور التطبيق")
                 .setNegativeButton("كلمة المرور",a.mainExecutor){_,_->}
                 .build().authenticate(CancellationSignal(),a.mainExecutor,object:BiometricPrompt.AuthenticationCallback(){
                     override fun onAuthenticationSucceeded(result:BiometricPrompt.AuthenticationResult?) { failures=0;nextAttempt=0;onUnlock() }
@@ -130,7 +130,7 @@ internal fun LockedAppScreen(onUnlock:()->Unit){
             Box(Modifier.fillMaxSize().safeDrawingPadding().padding(28.dp),contentAlignment=Alignment.Center){
                 Card(Modifier.widthIn(max=420.dp)){
                     Column(Modifier.padding(26.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp)){
-                        Text("مخزن ئاڤا",style=MaterialTheme.typography.headlineSmall,color=Mk.c.brand)
+                        Text("باكر شو",style=MaterialTheme.typography.headlineSmall,color=Mk.c.brand)
                         Text("التطبيق مقفل",style=MaterialTheme.typography.titleLarge)
                         Text("أدخل كلمة المرور التي أنشأتها على هذا الجهاز.",textAlign=TextAlign.Center,color=Mk.c.inkSoft)
                         SecretField(secret,{secret=it;error=null},"كلمة المرور أو الرقم السري")

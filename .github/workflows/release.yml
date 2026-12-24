@@ -1,0 +1,29 @@
+name: Bakir Show
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bakir-show-main
+  cancel-in-progress: true
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+  publish:
+    if: github.repository == 'rad03i2/bakir_show' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: BakirShow-*
+          merge-multiple: true
+          path: build/dist
+      - run: ./scripts/publish-release.sh
+        env:
+          GH_TOKEN: ${{ github.token }}

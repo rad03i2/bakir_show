@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
 
 class UpdateTest {
     private val release = """
-        {"tag_name":"v0.4.1","draft":false,"body":"تحسينات","html_url":"https://github.com/rad03i2/bakir/releases/tag/v0.4.1",
+        {"tag_name":"v0.4.1","draft":false,"body":"تحسينات","html_url":"https://github.com/rad03i2/bakir_show/releases/tag/v0.4.1",
          "assets":[{"name":"Makhzan-0.4.1-windows-x64.exe","browser_download_url":"https://dl/Makhzan-0.4.1-windows-x64.exe"},
                    {"name":"Makhzan-0.4.1.apk","browser_download_url":"https://dl/Makhzan-0.4.1.apk"},
                    {"name":"SHA256SUMS.txt","browser_download_url":"https://dl/sums"}]}
@@ -67,7 +67,7 @@ class UpdateTest {
         val http = Fake(200, release)
         val r = UpdateChecker(http).check("0.4.0")
         assertTrue(r.isNewer)
-        assertEquals("https://api.github.com/repos/rad03i2/bakir/releases/latest", http.url)
+        assertEquals("https://api.github.com/repos/rad03i2/bakir_show/releases/latest", http.url)
         assertFalse(UpdateChecker(Fake(200, release)).check("0.4.1").isNewer)
     }
 

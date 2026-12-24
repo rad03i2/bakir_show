@@ -92,19 +92,9 @@ sealed interface Boot {
     data class Failed(val path: String) : Boot
 }
 
-/** الجلسة: شاشة الدخول (مع رسالة اختيارية) أو التطبيق. */
-sealed interface Session {
-    data class SignedOut(val message: String? = null, val busy: Boolean = false) : Session
-    data object SignedIn : Session
-}
-
 data class UsersUi(val items: List<UserItem> = emptyList(), val loading: Boolean = false, val error: String? = null, val loaded: Boolean = false)
 
-/**
- * يربط واجهة Compose بـ [AppModel] (المنطق المشترك المُختبَر) وبالسحابة. التحقق فوري (دوال نقية)،
- * والكتابة إلى القرص والمزامنة على مجرى الإدخال/الإخراج كي لا تتجمد الواجهة. التطبيق يعمل دون اتصال على نسخته المحلية
- * ويزامن تلقائياً عند توفر الإنترنت.
- */
+/** Local demo. This process never creates an authentication session. */
 class MakhzanViewModel(private val application: Application) {
     /** نطاق التطبيق (لا الشاشة): تستمر المزامنة والإشعارات حتى لو أُغلقت الواجهة. */
     private val errorHandler = kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
@@ -122,9 +112,6 @@ class MakhzanViewModel(private val application: Application) {
     private val _boot = MutableStateFlow<Boot>(Boot.Loading)
     val boot: StateFlow<Boot> = _boot.asStateFlow()
 
-    private val _session = MutableStateFlow<Session>(Session.SignedOut())
-    val session: StateFlow<Session> = _session.asStateFlow()
-
     private val _state = MutableStateFlow<AppState?>(null)
     val state: StateFlow<AppState?> = _state.asStateFlow()
 
@@ -134,28 +121,16 @@ class MakhzanViewModel(private val application: Application) {
     private val _users = MutableStateFlow(UsersUi())
     val users: StateFlow<UsersUi> = _users.asStateFlow()
 
-    /** أول دخول مع بيانات قديمة على الجهاز: هل نرفعها أم نمسحها؟ */
-    private val _askAdopt = MutableStateFlow(false)
-    val askAdopt: StateFlow<Boolean> = _askAdopt.asStateFlow()
-
     private val _messages = MutableSharedFlow<UiMessage>(extraBufferCapacity = 16)
     val messages: SharedFlow<UiMessage> = _messages.asSharedFlow()
 
     private val dir = application.filesDir
-    private val transport = UrlConnectionTransport()
-    private val sessions = KeystoreSessionStore(dir)
-    private val cloud = SupabaseCloud(transport, CloudConfig.PRODUCTION, sessions)
+    private val cloud = com.bakir.makhzan.core.cloud.Showcase()
     private val teamOutbox = TeamOutbox(application)
-    private val syncStore = FileSyncStateStore(dir)
-    val updates = UpdateController(AndroidUpdateService(application, transport))
-
     @Volatile private var model: AppModel? = null
-    @Volatile private var coordinator: SyncCoordinator? = null
-
-    /** التحديث اليدوي (سحب الشاشة للأسفل): مزامنة واحدة مع مؤشر ونتيجة. المزامنة اللحظية تبقى تلقائية؛ هذا للضرورة فقط. */
     val refresh = RefreshController(scope) {
-        val co = coordinator ?: return@RefreshController RefreshResult.NotSignedIn
-        withContext(Dispatchers.IO) { RefreshResult.from(co.syncNow(full = false), co.ui.value) }
+        refreshActivity()
+        RefreshResult.Updated(0)
     }
     private var catalog: PermissionCatalog? = null
     val dataPath: String get() = "${dir.path}/data.json"
@@ -169,37 +144,18 @@ class MakhzanViewModel(private val application: Application) {
 
     private val journal by lazy {
         com.bakir.makhzan.presentation.ActivityFeed(java.io.File(dir, "activity-v1.json"),
-            { if (_session.value == Session.SignedIn) com.bakir.makhzan.presentation.activityScope(model?.me) else "" },
+            { com.bakir.makhzan.presentation.activityScope(model?.me) },
             { before -> cloud.activityFeed(before) })
     }
     val activityPage get() = journal.page
     suspend fun refreshActivity(older: Boolean = false) = withContext(Dispatchers.IO) { journal.refresh(older) }
-    private var journalJob: kotlinx.coroutines.Job? = null
 
     init {
-        syncScope.launch {
-            while (true) {
-                val m=model; val uid=m?.me?.userId
-                if(m!=null && uid!=null && _session.value==Session.SignedIn && m.state.value.access.canViewBookings){
-                    try{
-                        val remote=cloud.syncBookings(m.db.bookings.filter{it.pending}.take(100))
-                        if(model===m && m.me?.userId==uid){
-                            val merged=BookingRules.merge(m.db.bookings,remote)
-                            if(merged!=m.db.bookings) {
-                                m.applyRemote{it.copy(bookings=BookingRules.merge(it.bookings,remote))}
-                                syncScope.launch { journal.refresh() }
-                            }
-                        }
-                    }catch(e:kotlinx.coroutines.CancellationException){throw e}catch(_:Exception){}
-                }
-                kotlinx.coroutines.delay(5000)
-            }
-        }
         syncScope.launch {
             val prefs=application.getSharedPreferences("booking_reminders",android.content.Context.MODE_PRIVATE)
             while(true){
                 val m=model;val uid=m?.me?.userId;val now=java.time.Instant.now()
-                if(m!=null&&uid!=null&&_session.value==Session.SignedIn&&m.state.value.access.canViewBookings){
+                if(m!=null&&uid!=null&&m.state.value.access.canViewBookings){
                     for(b in m.db.bookings.filter{it.status=="confirmed"}){val arrival=b.arrival?:continue
                         for(n in b.reminders){
                             val due=arrival.minusSeconds(n*60L)
@@ -214,46 +170,13 @@ class MakhzanViewModel(private val application: Application) {
                 kotlinx.coroutines.delay(5000)
             }
         }
-        syncScope.launch {
-            while (true) {
-                val uid = model?.me?.userId
-                if (uid != null && _session.value == Session.SignedIn) {
-                    teamOutbox.flush(uid, cloud) { model?.me?.userId == uid && _session.value == Session.SignedIn }
-                    try {
-                        val inbox = cloud.teamInbox(teamOutbox.cursor(uid))
-                        if (model?.me?.userId == uid && _session.value == Session.SignedIn) {
-                            teamOutbox.cursor(uid,inbox.cursor)
-                            for (msg in inbox.items) {
-                                if(msg.bookingId.isNotBlank()){
-                                    if(!msg.bookingKind.startsWith("reminder:"))AndroidNotifier.booking(application,"الحجوزات",msg.summary,"booking:${msg.bookingId}",msg.id.hashCode())
-                                    continue
-                                }
-                                val target = com.bakir.makhzan.presentation.NoticeTarget("chat", if (msg.group) "" else msg.sender).key
-                                val detail = if (msg.group) "محادثة الفريق" else "رسالة خاصة"
-                                AndroidNotifier.change(application, "رسالة من ${msg.name}", detail, target)
-                                if (AppForeground.visible) notify("رسالة من ${msg.name}", cue = SoundCue.Notify)
-                            }
-                        }
-                    } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-                    catch (_: Exception) { /* poll again silently */ }
-                }
-                kotlinx.coroutines.delay(5000)
-            }
-        }
         scope.launch(Dispatchers.IO) {
             try {
-                // نفس المسار والصيغة في الإصدارات السابقة (files/data.json): التحديث فوقها يحفظ البيانات.
-                val m = AppModel.load(FileDatabaseStore(dir), SystemClock(), syncStore)
+                val m = AppModel.load(cloud.open(FileDatabaseStore(dir)), SystemClock(), cloud)
                 model = m
                 // المشتقات الثقيلة (حسابات الزبائن وتقارير التريلات) تُحسب هنا في الخلفية قبل أول رسم لا أثناءه
                 _state.value = m.state.value.warmed()
-                if (cloud.hasSession && m.syncState.me != null) {
-                    enterApp() // نعمل من النسخة المحلية حتى دون اتصال
-                } else if (cloud.hasSession) {
-                    resumeWithoutCachedIdentity()
-                } else {
-                    _session.value = Session.SignedOut()
-                }
+                syncScope.launch { journal.refresh() }
                 _boot.value = Boot.Ready
                 // كل حالة جديدة تُسخَّن في الخلفية ثم تُنشر؛ collectLatest يُسقط الوسيطة عند توالي التعديلات
                 m.state.collectLatest { s -> _state.value = withContext(Dispatchers.Default) { s.warmed() } }
@@ -293,136 +216,8 @@ class MakhzanViewModel(private val application: Application) {
         _messages.tryEmit(UiMessage("", cue = cue))
     }
 
-    // ------------------------------------------------------------ الدخول والخروج
-    private suspend fun resumeWithoutCachedIdentity() {
-        try {
-            onLoggedIn(cloud.me())
-        } catch (e: CloudException) {
-            if (e.kind != CloudErrorKind.Network) cloud.logout()
-            _session.value = Session.SignedOut(if (e.kind == CloudErrorKind.Network) "تعذّر الاتصال بالإنترنت. اتصل بالشبكة ثم سجّل الدخول." else e.userMessage)
-        }
-    }
-
-    fun login(login: String, password: String) {
-        if (login.isBlank() || password.isEmpty()) {
-            _session.value = Session.SignedOut("اكتب اسم المستخدم وكلمة المرور")
-            return
-        }
-        _session.value = Session.SignedOut(busy = true)
-        scope.launch(Dispatchers.IO) {
-            try {
-                cloud.login(login.trim(), password)
-                onLoggedIn(cloud.me()) // يتأكد أنه عضو فعّال (وإلا AccountDisabled)
-                if (_session.value == Session.SignedIn) cue(SoundCue.Welcome)
-            } catch (e: CloudException) {
-                cloud.logout()
-                _session.value = Session.SignedOut(e.userMessage)
-            }
-        }
-    }
-
-    /** حساب جديد = ننظّف بيانات المحل السابق؛ أول دخول مع بيانات قديمة على الجهاز = نسأل عن رفعها. */
-    private fun onLoggedIn(me: MeInfo) {
-        val m = model ?: return
-        val prev = m.syncState.me
-        if (prev != null && prev.shopId != me.shopId) m.wipe()
-        if (m.syncState.me == null && m.hasLocalRecords) {
-            _askAdopt.value = true
-            _session.value = Session.SignedOut(busy = true)
-        } else {
-            enterApp()
-        }
-    }
-
-    fun resolveAdopt(upload: Boolean) {
-        val m = model ?: return
-        _askAdopt.value = false
-        scope.launch(Dispatchers.IO) {
-            if (upload) m.adoptLocalData() else m.wipe()
-            enterApp()
-        }
-    }
-
-    private fun enterApp() {
-        val m = model ?: return
-        coordinator?.stop()
-        val engine = SyncEngine(cloud, m, m.syncState, syncStore, SyncOptions("أندرويد", "android", BuildConfig.VERSION_NAME))
-        val co = SyncCoordinator(
-            engine, m, syncScope,
-            realtimeFactory = { shop ->
-                RealtimeClient(syncScope, ::RawWebSocket, RealtimeClient.urlFor(CloudConfig.PRODUCTION), RealtimeClient.channelFor(shop), m.db.deviceId)
-            },
-        )
-        coordinator = co
-        scope.launch { co.incoming.collect { onIncoming(it) } }
-        scope.launch { co.ui.collect { _sync.value = it } }
-        scope.launch { co.authLost.collect { onAuthLost(it) } }
-        scope.launch { co.rejected.collect { notify("رفض الخادم $it تعديلاً (خارج صلاحياتك) وأُعيدت نسخة الخادم", isError = true) } }
-        _session.value = Session.SignedIn
-        journalJob?.cancel()
-        journalJob = syncScope.launch {
-            launch { co.activityChanged.collect { journal.refresh() } }
-            var key = ""
-            m.state.collect { state ->
-                val next = com.bakir.makhzan.presentation.activityScope(state.me)
-                if (key != next) { key = next; journal.refresh() }
-            }
-        }
-        co.start()
-        SyncService.start(application) // خدمة أمامية: تبقي القناة اللحظية حيّة والتطبيق في الخلفية
-        BackgroundGuard.schedule(application) // منبّه + مهمة دورية: يسحبان ويُنبّهان حتى لو قُتلت الخدمة أو العملية
-    }
-
-    /**
-     * سحب واحد من الخلفية (للمنبّه والمهمة الدورية): ينتظر قيام المحرك بعد إقلاع بارد، يزامن، ثم يمهل الإشعارات لحظة لتُرسل.
-     * يُنادى من خيط خلفي ويحجبه (مهلة قصوى ~25ث). false إن لم يكن هناك جلسة.
-     */
-    fun backgroundPullBlocking(): Boolean = kotlinx.coroutines.runBlocking {
-        val co = kotlinx.coroutines.withTimeoutOrNull(12_000) {
-            var c = coordinator
-            while (c == null) { kotlinx.coroutines.delay(200); c = coordinator }
-            c
-        } ?: return@runBlocking false
-        kotlinx.coroutines.withTimeoutOrNull(12_000) { co.syncNow(full = false) }
-        kotlinx.coroutines.delay(1_500) // تصل `incoming` إلى المشترك فتُنشأ الإشعارات
-        true
-    }
-
-    /** وصل تغيير من جهاز/مستخدم آخر: إشعار داخل التطبيق، وإشعار نظام إن كان التطبيق في الخلفية. */
-    private fun onIncoming(i: IncomingChanges) {
-        val st = model?.state?.value ?: return
-        for (n in ChangeNotifier.describe(st, i.changes, i.by)) {
-            // الإشعار يظهر في كل الحالات: إشعار نظام (حتى والتطبيق مفتوح) + رسالة داخل التطبيق إن كان ظاهراً
-            try { AndroidNotifier.change(application, n.title, n.body, n.target) } catch (e: RuntimeException) { android.util.Log.w("Makhzan", "Notification failed", e) }
-            if (AppForeground.visible) notify(n.oneLine, cue = SoundCue.Notify)
-        }
-    }
-
-    /** الجلسة انتهت (نبقي البيانات والتعديلات المعلّقة)، أو عُطِّل الحساب (تُمسح البيانات). */
-    private fun onAuthLost(e: CloudException) {
-        coordinator?.stop()
-        coordinator = null
-        scope.launch(Dispatchers.IO) {
-            SyncService.stop(application)
-            journalJob?.cancel()
-            BackgroundGuard.cancel(application)
-            if (e.kind == CloudErrorKind.AccountDisabled) {
-                cloud.logout()
-                model?.wipe()
-            }
-            _session.value = Session.SignedOut(e.userMessage)
-        }
-    }
-
-    /** عند العودة للتطبيق: سحب سريع فوراً. */
-    fun refreshNow() {
-        coordinator?.pullNow()
-    }
-
-    fun syncNow(full: Boolean = false) {
-        val co = coordinator ?: return
-        scope.launch(Dispatchers.IO) { co.syncNow(full) }
-    }
+    // Old background service classes are not registered in this build.
+    fun backgroundPullBlocking(): Boolean = false
 
     // ------------------------------------------------------------ عام
     private fun commit(change: (Database) -> Database) {
@@ -489,7 +284,7 @@ class MakhzanViewModel(private val application: Application) {
             if(m.db.customers.any{!it.deleted&&(com.bakir.makhzan.core.logic.Phone.normalize(it.phone)==com.bakir.makhzan.core.logic.Phone.normalize(draft.phone)||com.bakir.makhzan.core.logic.Phone.normalize(it.phone2)==com.bakir.makhzan.core.logic.Phone.normalize(draft.phone))}){onError("رقم الهاتف مسجل سابقًا، اختر الزبون الموجود");return}
             Customer(id=newId(),name=draft.name,phone=draft.phone,address=draft.location,category="حجوزات",updatedAt=m.now())
         }else null
-        val b=draft.copy(id=draft.id.ifBlank{newId()},customerId=draft.customerId?:fresh?.id,actor=m.me?.fullName.orEmpty(),updatedAt=m.now(),pending=true)
+        val b=draft.copy(id=draft.id.ifBlank{newId()},customerId=draft.customerId?:fresh?.id,actor=m.me?.fullName.orEmpty(),updatedAt=m.now(),pending=false)
         BookingRules.validate(b)?.let{onError(it);return}
         scope.launch{
             try{
@@ -687,14 +482,13 @@ class MakhzanViewModel(private val application: Application) {
     suspend fun sendTeamMessage(id: String, peer: String?, body: String) = withContext(Dispatchers.IO) {
         val uid = model?.me?.userId ?: error("سجّل الدخول أولاً")
         teamOutbox.queue(uid,id,peer,body)
-        teamOutbox.flush(uid,cloud) { model?.me?.userId == uid && _session.value == Session.SignedIn }
+        teamOutbox.flush(uid,cloud) { model?.me?.userId == uid }
     }
 
     fun generateReminders() {
         scope.launch(Dispatchers.IO) {
             try {
                 val n = cloud.generateReminders(false)
-                coordinator?.syncNow()
                 notify(if (n == 0) "لا تذكيرات جديدة الآن" else "أُنشئ ${Display.num(java.math.BigDecimal(n))} تذكير جديد")
             } catch (e: CloudException) {
                 notify(e.userMessage, isError = true, cue = if (e.kind == CloudErrorKind.Network) SoundCue.Warning else null)
@@ -706,7 +500,6 @@ class MakhzanViewModel(private val application: Application) {
         scope.launch(Dispatchers.IO) {
             try {
                 cloud.updateShop(ShopPatch(reminders = cfg))
-                coordinator?.syncNow()
                 notify("تم حفظ إعدادات التذكير")
             } catch (e: CloudException) {
                 notify(e.userMessage, isError = true, cue = if (e.kind == CloudErrorKind.Network) SoundCue.Warning else null)
@@ -774,12 +567,5 @@ class MakhzanViewModel(private val application: Application) {
         }
     }
 
-    // ------------------------------------------------------------ التحديث
-    fun checkUpdate() {
-        scope.launch { updates.check() }
-    }
 
-    fun installUpdate() {
-        scope.launch { updates.install() }
-    }
 }

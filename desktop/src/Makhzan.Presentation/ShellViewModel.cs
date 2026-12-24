@@ -49,7 +49,7 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
         _sounds = sounds ?? NoSounds.Instance;
         Sync = sync;
         // التحديث اليدوي (F5 أو السحب اللمسي): مزامنة الآن بمؤشر؛ المزامنة اللحظية تبقى تلقائية
-        Refresh = new RefreshController(sync.RefreshAsync, SynchronizationContext.Current);
+        Refresh = new RefreshController(app.IsShowcase ? () => Task.FromResult<RefreshResult>(new RefreshResult.Updated(0)) : sync.RefreshAsync, SynchronizationContext.Current);
         Refresh.Completed += r =>
         {
             if (r is not RefreshResult.Offline) _sounds.Play(r.IsError ? SoundCue.Error : SoundCue.Synced);
@@ -91,8 +91,11 @@ public sealed partial class ShellViewModel : ObservableObject, INavigator, IDisp
         _navReady = true;
         Journal.IdentityChanged();
         sync.ActivityChanged += Journal.Warm;
-        _ = DrainChatAsync();
-        _ = DrainBookingsAsync();
+        if (!app.IsShowcase)
+        {
+            _ = DrainChatAsync();
+            _ = DrainBookingsAsync();
+        }
         _ = TickBookingsAsync();
         app.Changed += OnAppChanged;
         sync.ChangesReceived += (changes, by) =>

@@ -9,23 +9,8 @@ namespace Makhzan.App.Services;
 /// <summary>فتح الروابط (واتساب والمتصفح) ونسخ النص إلى الحافظة.</summary>
 public sealed class AvaloniaLauncher(Func<TopLevel?> top) : ILauncher
 {
-    public Task<bool> OpenUrlAsync(string url)
-    {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme is not ("https" or "http" or "whatsapp"))
-        {
-            return Task.FromResult(false);
-        }
-
-        try
-        {
-            using var p = Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
-            return Task.FromResult(true);
-        }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or PlatformNotSupportedException)
-        {
-            return Task.FromResult(false);
-        }
-    }
+    // Generated phone numbers can belong to real subscribers. Preview only.
+    public Task<bool> OpenUrlAsync(string url) => Task.FromResult(false);
 
     public async Task<bool> CopyImageAsync(ReceiptCard card)
     {
