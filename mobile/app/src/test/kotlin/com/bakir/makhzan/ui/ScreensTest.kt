@@ -36,8 +36,6 @@ import com.bakir.makhzan.presentation.SyncStatus
 import com.bakir.makhzan.presentation.SyncUi
 import com.bakir.makhzan.presentation.TruckForm
 import com.bakir.makhzan.presentation.TruckFormLogic
-import com.bakir.makhzan.presentation.UpdateState
-import com.bakir.makhzan.presentation.UpdateUi
 import com.bakir.makhzan.presentation.UserItem
 import com.bakir.makhzan.presentation.ComposedMessage
 import com.bakir.makhzan.UsersUi
@@ -131,7 +129,7 @@ class ScreensTest {
     private val noTransactions = TransactionsActions({}, {})
     private val noCustomers = CustomerActions({}, {}, {}, {}, {})
     private val noDetail = CustomerDetailActions({}, {}, {}, {}, {}, {}, {}, {}, {})
-    private val noMore = MoreActions({}, {}, {}, {}, {}, {}, {}, {})
+    private val noMore = MoreActions({}, {}, {}, {}, {})
 
     @Composable
     private fun Host(dark: Boolean = false, content: @Composable () -> Unit) = MakhzanTheme(dark = dark) {
@@ -457,7 +455,7 @@ class ScreensTest {
     fun more_screen_describes_local_data_only() {
         rule.setContent {
             Host {
-                MoreScreen(demo, SyncUi(SyncStatus.Idle, 0, 1_800_000_000_000), UpdateUi(UpdateState.Available, "يتوفر إصدار جديد: 0.5.0", latestVersion = "0.5.0", notes = "- تحسينات"), "0.4.0", "A", noMore)
+                MoreScreen(demo, "1.0.0", "S", noMore)
             }
         }
         rule.onAllNodesWithText("المزامنة السحابية").assertCountEquals(0) // بطاقة المزامنة أُزيلت من «المزيد»

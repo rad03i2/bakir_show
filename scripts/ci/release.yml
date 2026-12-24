@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: bakir-show-main
+  group: bakir-show-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:

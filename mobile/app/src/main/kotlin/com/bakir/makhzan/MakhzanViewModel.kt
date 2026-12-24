@@ -1,24 +1,12 @@
 package com.bakir.makhzan
 
 import android.app.Application
-import com.bakir.makhzan.core.cloud.CloudConfig
 import com.bakir.makhzan.core.cloud.CloudErrorKind
 import com.bakir.makhzan.core.cloud.CloudException
 import com.bakir.makhzan.core.cloud.CloudUser
-import com.bakir.makhzan.core.cloud.FileSyncStateStore
-import com.bakir.makhzan.core.cloud.ICloud
-import com.bakir.makhzan.core.cloud.ICloudAuth
-import com.bakir.makhzan.core.cloud.MeInfo
 import com.bakir.makhzan.core.cloud.Perm
 import com.bakir.makhzan.core.cloud.PermissionCatalog
 import com.bakir.makhzan.core.cloud.ReminderSettings
-import com.bakir.makhzan.core.cloud.ShopPatch
-import com.bakir.makhzan.core.cloud.SupabaseCloud
-import com.bakir.makhzan.core.cloud.RawWebSocket
-import com.bakir.makhzan.core.cloud.RealtimeClient
-import com.bakir.makhzan.core.cloud.SyncEngine
-import com.bakir.makhzan.core.cloud.SyncOptions
-import com.bakir.makhzan.core.cloud.UrlConnectionTransport
 import com.bakir.makhzan.core.model.Booking
 import com.bakir.makhzan.core.model.BookingRules
 import com.bakir.makhzan.core.model.Customer
@@ -35,15 +23,12 @@ import com.bakir.makhzan.presentation.AppModel
 import com.bakir.makhzan.presentation.AppState
 import com.bakir.makhzan.presentation.IntakeLine
 import com.bakir.makhzan.presentation.TruckIntake
-import com.bakir.makhzan.presentation.ChangeNotifier
 import com.bakir.makhzan.presentation.ComposedMessage
-import com.bakir.makhzan.presentation.IncomingChanges
 import com.bakir.makhzan.presentation.CustomerForm
 import com.bakir.makhzan.presentation.CustomerFormLogic
 import com.bakir.makhzan.presentation.CustomerFormResult
 import com.bakir.makhzan.presentation.DeleteCheck
 import com.bakir.makhzan.presentation.DeleteRules
-import com.bakir.makhzan.presentation.Display
 import com.bakir.makhzan.presentation.Messaging
 import com.bakir.makhzan.presentation.PaymentForm
 import com.bakir.makhzan.presentation.PaymentFormLogic
@@ -52,7 +37,6 @@ import com.bakir.makhzan.presentation.ProductForm
 import com.bakir.makhzan.presentation.ProductFormLogic
 import com.bakir.makhzan.presentation.ProductFormResult
 import com.bakir.makhzan.presentation.Reminders
-import com.bakir.makhzan.presentation.SyncCoordinator
 import com.bakir.makhzan.presentation.SyncUi
 import com.bakir.makhzan.presentation.SystemClock
 import com.bakir.makhzan.presentation.TransactionForm
@@ -65,7 +49,6 @@ import com.bakir.makhzan.presentation.NoticeTarget
 import com.bakir.makhzan.presentation.RefreshController
 import com.bakir.makhzan.presentation.SoundCue
 import com.bakir.makhzan.presentation.RefreshResult
-import com.bakir.makhzan.presentation.UpdateController
 import com.bakir.makhzan.presentation.UserForm
 import com.bakir.makhzan.presentation.UserFormLogic
 import com.bakir.makhzan.presentation.UserFormResult
@@ -96,18 +79,14 @@ data class UsersUi(val items: List<UserItem> = emptyList(), val loading: Boolean
 
 /** Local demo. This process never creates an authentication session. */
 class MakhzanViewModel(private val application: Application) {
-    /** نطاق التطبيق (لا الشاشة): تستمر المزامنة والإشعارات حتى لو أُغلقت الواجهة. */
+    /** نطاق التطبيق (لا الشاشة): تستمر تذكيرات الحجوزات المحلية ما دامت العملية تعمل. */
     private val errorHandler = kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
         android.util.Log.e("Makhzan", "Unexpected background error", e)
         notify("تعذّرت العملية، حاول مجدداً", isError = true)
     }
     private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main.immediate + errorHandler)
 
-    /**
-     * نطاق المزامنة على مجرى الإدخال/الإخراج لا الرئيسي: الدمج وحساب المخزن وحفظ الملف (تسلسل JSON + fsync) بعد كل رفع أو سحب
-     * كانت تجري على الخيط الرئيسي فتتقطّع الواجهة. المحرّك نفسه يُسلسل دوراته (قفل) فلا تداخل.
-     */
-    private val syncScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO + errorHandler)
+    private val localScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO + errorHandler)
 
     private val _boot = MutableStateFlow<Boot>(Boot.Loading)
     val boot: StateFlow<Boot> = _boot.asStateFlow()
@@ -125,6 +104,7 @@ class MakhzanViewModel(private val application: Application) {
     val messages: SharedFlow<UiMessage> = _messages.asSharedFlow()
 
     private val dir = application.filesDir
+    private val templates = application.getSharedPreferences("show-templates", android.content.Context.MODE_PRIVATE)
     private val cloud = com.bakir.makhzan.core.cloud.Showcase()
     private val teamOutbox = TeamOutbox(application)
     @Volatile private var model: AppModel? = null
@@ -151,7 +131,7 @@ class MakhzanViewModel(private val application: Application) {
     suspend fun refreshActivity(older: Boolean = false) = withContext(Dispatchers.IO) { journal.refresh(older) }
 
     init {
-        syncScope.launch {
+        localScope.launch {
             val prefs=application.getSharedPreferences("booking_reminders",android.content.Context.MODE_PRIVATE)
             while(true){
                 val m=model;val uid=m?.me?.userId;val now=java.time.Instant.now()
@@ -173,10 +153,15 @@ class MakhzanViewModel(private val application: Application) {
         scope.launch(Dispatchers.IO) {
             try {
                 val m = AppModel.load(cloud.open(FileDatabaseStore(dir)), SystemClock(), cloud)
+                m.setMe(m.me!!.copy(reminders = ReminderSettings(
+                    template = templates.getString("debt", "").orEmpty(),
+                    daysTemplate = templates.getString("late", "").orEmpty(),
+                    statementTemplate = templates.getString("statement", "").orEmpty(),
+                )))
                 model = m
                 // المشتقات الثقيلة (حسابات الزبائن وتقارير التريلات) تُحسب هنا في الخلفية قبل أول رسم لا أثناءه
                 _state.value = m.state.value.warmed()
-                syncScope.launch { journal.refresh() }
+                localScope.launch { journal.refresh() }
                 _boot.value = Boot.Ready
                 // كل حالة جديدة تُسخَّن في الخلفية ثم تُنشر؛ collectLatest يُسقط الوسيطة عند توالي التعديلات
                 m.state.collectLatest { s -> _state.value = withContext(Dispatchers.Default) { s.warmed() } }
@@ -485,26 +470,13 @@ class MakhzanViewModel(private val application: Application) {
         teamOutbox.flush(uid,cloud) { model?.me?.userId == uid }
     }
 
-    fun generateReminders() {
-        scope.launch(Dispatchers.IO) {
-            try {
-                val n = cloud.generateReminders(false)
-                notify(if (n == 0) "لا تذكيرات جديدة الآن" else "أُنشئ ${Display.num(java.math.BigDecimal(n))} تذكير جديد")
-            } catch (e: CloudException) {
-                notify(e.userMessage, isError = true, cue = if (e.kind == CloudErrorKind.Network) SoundCue.Warning else null)
-            }
-        }
-    }
-
     fun saveReminderSettings(cfg: ReminderSettings) {
-        scope.launch(Dispatchers.IO) {
-            try {
-                cloud.updateShop(ShopPatch(reminders = cfg))
-                notify("تم حفظ إعدادات التذكير")
-            } catch (e: CloudException) {
-                notify(e.userMessage, isError = true, cue = if (e.kind == CloudErrorKind.Network) SoundCue.Warning else null)
-            }
-        }
+        val m = model ?: return
+        val identity = m.me ?: return
+        templates.edit().putString("debt",cfg.template).putString("late",cfg.daysTemplate)
+            .putString("statement",cfg.statementTemplate).apply()
+        m.setMe(identity.copy(reminders = cfg))
+        notify("تم حفظ نصوص التذكير على هذا الجهاز")
     }
 
     // ------------------------------------------------------------ المستخدمون (للمدير)

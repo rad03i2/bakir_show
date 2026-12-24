@@ -494,6 +494,24 @@ public sealed partial class RemindersViewModel : PageViewModel
         IsBusy = true;
         try
         {
+            if (_app.IsShowcase)
+            {
+                var cfg = _app.Me!.Reminders;
+                var queue = _app.ActiveCustomers.Where(c => c.RemindersEnabled)
+                    .Select(c => (Customer: c, Account: _app.AccountOf(c.Id)))
+                    .Where(r => r.Account.HasDebt && r.Account.Balance >= cfg.MinBalance && r.Account.OverdueDays >= cfg.MinDays)
+                    .Select(r => new OutboundMessage
+                    {
+                        Id = Guid.NewGuid().ToString(), CustomerId = r.Customer.Id, PhoneWa = r.Customer.Phone,
+                        Body = _flows.Messaging.ReminderFor(r.Customer).Text, BalanceSnapshot = r.Account.Balance, UpdatedAt = _app.Now,
+                    }).ToArray();
+                await _app.CommitAsync(db => db with
+                {
+                    Messages = [.. db.Messages.Where(m => m.Kind != OutboundMessage.Reminder || m.Status != "queued"), .. queue],
+                }).ConfigureAwait(true);
+                _notify.Show($"تم تجهيز {Display.Num(queue.Length)} تذكير للمعاينة");
+                return;
+            }
             var n = await _cloud.GenerateRemindersAsync(false).ConfigureAwait(true);
             await _resync().ConfigureAwait(true);
             _notify.Show(n == 0 ? "لا تذكيرات جديدة الآن" : $"أُنشئ {Display.Num(n)} تذكير جديد");
@@ -519,7 +537,10 @@ public sealed partial class RemindersViewModel : PageViewModel
                 (int)Math.Clamp(Numbers.Parse(RepeatText), 1, 90), (int)Math.Clamp(Numbers.Parse(HourText), 0, 23),
                 string.IsNullOrWhiteSpace(Template) ? Messaging.DefaultTemplate : Template.Trim());
             await _cloud.UpdateShopAsync(new ShopPatch(Reminders: cfg with { StatementTemplate = _app.Me?.Reminders.StatementTemplate ?? "", DaysTemplate = _app.Me?.Reminders.DaysTemplate ?? "" })).ConfigureAwait(true);
-            await _resync().ConfigureAwait(true);
+            if (_app.IsShowcase)
+                _app.SetMe(await _cloud.MeAsync().ConfigureAwait(true));
+            else
+                await _resync().ConfigureAwait(true);
             _notify.Show("تم حفظ إعدادات التذكير");
         }
         catch (CloudException ex)

@@ -21,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bakir.makhzan.UsersUi
@@ -64,12 +63,12 @@ fun UsersScreen(ui: UsersUi, actions: UsersActions, modifier: Modifier = Modifie
             }
         }
         if (ui.loaded && ui.items.isEmpty()) item { SurfaceCard(Modifier.padding(horizontal = 18.dp)) { EmptyState(Ph.UsersFill, "لا مستخدمين", "أنشئ مشرفاً أو مديراً ثانياً.") } }
-        items(ui.items, key = { it.model.id }) { u -> UserCard(u, actions, Modifier.padding(horizontal = 18.dp)) }
+        items(ui.items, key = { it.model.id }) { u -> UserCard(u, Modifier.padding(horizontal = 18.dp)) }
     }
 }
 
 @Composable
-private fun UserCard(u: UserItem, actions: UsersActions, modifier: Modifier) {
+private fun UserCard(u: UserItem, modifier: Modifier) {
     val c = Mk.c
     SurfaceCard(modifier) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -86,18 +85,5 @@ private fun UserCard(u: UserItem, actions: UsersActions, modifier: Modifier) {
                 Pill(u.statusText, if (u.active) c.sale else c.neg, if (u.active) c.saleSoft else c.negSoft, dot = true)
             }
         }
-    }
-}
-
-@Composable
-private fun SmallTextButton(text: String, icon: Int, modifier: Modifier, danger: Boolean = false, onClick: () -> Unit) {
-    val c = Mk.c
-    val shape = RoundedCornerShape(14.dp)
-    Row(
-        modifier.clip(shape).background(if (danger) c.negSoft else c.surfaceAlt).clickable(onClick = onClick).padding(vertical = 11.dp),
-        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Ic(icon, size = 18.dp, tint = if (danger) c.neg else c.ink)
-        Text(" $text", color = if (danger) c.neg else c.ink, style = MaterialTheme.typography.labelMedium, maxLines = 1)
     }
 }

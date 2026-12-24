@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Makhzan.App.Services;
 using Makhzan.Core.Cloud;
 using Makhzan.Core.Model;
 using Makhzan.Core.Storage;
@@ -12,6 +13,7 @@ public sealed partial class Showcase(IDatabaseStore local, DateOnly today) : IDa
 {
     private sealed record Team(CloudUser[] Users, string[] Permissions, ActivityEntry[] Activity, TeamMessage[] Chat);
     private Team _team = null!;
+    private ReminderSettings _reminders = new();
     private readonly List<(string? Peer, TeamMessage Message)> _messages = [];
     private static readonly TimeSpan Baghdad = TimeSpan.FromHours(3);
 
@@ -44,6 +46,11 @@ public sealed partial class Showcase(IDatabaseStore local, DateOnly today) : IDa
                  ?? await Task.Run(() => MakhzanJson.Deserialize(Read("database", today)), ct).ConfigureAwait(false);
         var day = DateOnly.FromDateTime(DateTimeOffset.FromUnixTimeMilliseconds(db.Settings.UpdatedAt).ToOffset(Baghdad).DateTime);
         _team = JsonSerializer.Deserialize<Team>(Read("team", day), MakhzanJson.Options) ?? throw new InvalidDataException();
+        if (UiPrefs.Get("show-reminders") is { } saved)
+        {
+            try { _reminders = JsonSerializer.Deserialize<ReminderSettings>(saved, MakhzanJson.Options) ?? new(); }
+            catch (JsonException) { _reminders = new(); }
+        }
         return db;
     }
 
@@ -53,7 +60,7 @@ public sealed partial class Showcase(IDatabaseStore local, DateOnly today) : IDa
     {
         UserId = _team.Users[0].Id, FullName = _team.Users[0].FullName, Email = _team.Users[0].Email,
         Phone = _team.Users[0].Phone, Role = "manager", IsOwner = true, ShopName = "باكر شو",
-        ShopId = "bakir-show", EffectivePermissions = _team.Permissions,
+        ShopId = "bakir-show", Reminders = _reminders, EffectivePermissions = _team.Permissions,
     };
     public SyncState Load() => new() { Me = Profile, DeviceCode = "S" };
     public void Save(SyncState state) { } // Receipt numbers are recovered from the local ledger.
@@ -101,5 +108,11 @@ public sealed partial class Showcase(IDatabaseStore local, DateOnly today) : IDa
     public Task<CloudUser> CreateUserAsync(NewUser user, CancellationToken ct = default) => throw Unavailable();
     public Task<CloudUser> UpdateUserAsync(string userId, UserPatch patch, CancellationToken ct = default) => throw Unavailable();
     public Task SetPasswordAsync(string userId, string password, CancellationToken ct = default) => throw Unavailable();
-    public Task UpdateShopAsync(ShopPatch patch, CancellationToken ct = default) => throw Unavailable();
+    public Task UpdateShopAsync(ShopPatch patch, CancellationToken ct = default)
+    {
+        if (patch.Reminders is not { } settings) throw Unavailable();
+        _reminders = settings with { AutoSend = false, Enabled = false };
+        UiPrefs.Set("show-reminders", JsonSerializer.Serialize(_reminders, MakhzanJson.Options));
+        return Task.CompletedTask;
+    }
 }

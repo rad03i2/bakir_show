@@ -42,7 +42,7 @@ public class ShowcaseTests
             Assert.Equal(0, app.Sync.PendingCount);
             var next = await new Showcase(store, clock.Today.AddDays(3)).LoadAsync();
             Assert.True(next!.Settings.SellFromTrailers);
-            Assert.Equal(app.Db.Transactions.Last().Date, next.Transactions.Last().Date);
+            Assert.Equal(app.Db.Transactions[^1].Date, next.Transactions[^1].Date);
         }
         finally { dir.Delete(true); }
     }

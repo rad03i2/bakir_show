@@ -33,7 +33,6 @@ import androidx.compose.runtime.produceState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.bakir.makhzan.ReceiptImage
-import com.bakir.makhzan.BackgroundGuard
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -85,11 +84,8 @@ import com.bakir.makhzan.ui.screens.HomeActions
 import com.bakir.makhzan.ui.screens.HomeScreen
 import com.bakir.makhzan.ui.screens.InventoryActions
 import com.bakir.makhzan.ui.screens.InventoryScreen
-import com.bakir.makhzan.ui.screens.LoginScreen
 import com.bakir.makhzan.ui.screens.MoreActions
 import com.bakir.makhzan.ui.screens.MoreScreen
-import com.bakir.makhzan.ui.screens.RemindersActions
-import com.bakir.makhzan.ui.screens.RemindersScreen
 import com.bakir.makhzan.ui.screens.TransactionsActions
 import com.bakir.makhzan.ui.screens.TransactionsScreen
 import com.bakir.makhzan.ui.screens.TruckActions
@@ -210,7 +206,6 @@ private fun FailedScreen(path: String) {
 private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, sounds: UiSounds) {
     val state: AppState = vm.state.collectAsStateWithLifecycle().value ?: return
     val sync by vm.sync.collectAsStateWithLifecycle()
-    val update = com.bakir.makhzan.presentation.UpdateUi()
     val usersUi by vm.users.collectAsStateWithLifecycle()
     val soundsOn by sounds.enabled.collectAsStateWithLifecycle()
     // الإجراءات المحفوظة (remember) يجب ألا تلتقط نسخة قديمة من الحالة: نقرأها دائماً عبر هذا المرجع
@@ -367,7 +362,7 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
         val top: Any = pages.lastOrNull() ?: tab
         val refreshing by vm.refresh.refreshing.collectAsStateWithLifecycle()
         val pull = rememberPullToRefreshState()
-        // سحب الشاشة للأسفل (كمنصتي إكس وفيسبوك) = مزامنة الآن. يعمل مع كل قائمة قابلة للتمرير تحت الغلاف.
+        // سحب الشاشة للأسفل (كمنصتي إكس وفيسبوك) = تحديث العرض المحلي. يعمل مع كل قائمة قابلة للتمرير تحت الغلاف.
         PullToRefreshBox(
             isRefreshing = refreshing,
             onRefresh = { if (vm.refresh.refresh()) sounds.play(SoundCue.Refresh) },
@@ -414,15 +409,14 @@ private fun MainScaffold(vm: MakhzanViewModel, snackbar: SnackbarHostState, soun
                         listState = customersList,
                     )
                     Tab.More -> MoreScreen(
-                        state, sync, update, vm.currentVersion, vm.deviceCode,
+                        state, vm.currentVersion, vm.deviceCode,
                         soundsOn = soundsOn,
                         actions = MoreActions(
                             onToggleSounds = { sounds.setEnabled(it) },
-                                onCheckUpdate = {}, onInstallUpdate = {},
                             onOpenTransactions = { pages.add(Page.Transactions) }, onOpenTrucks = { pages.add(Page.Trucks) },
                             onOpenUsers = { pages.add(Page.Users); if (!usersUi.loaded) vm.loadUsers() },
                             onOpenReminders = { pages.add(Page.FollowUp) },
-                            onBackgroundSettings = {}, onSaleMode = vm::setSaleMode,
+                            onSaleMode = vm::setSaleMode,
                         ),
                         listState = moreList,
                     )

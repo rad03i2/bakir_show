@@ -140,7 +140,7 @@
                                             </Grid>
                                         </Button>
                                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-                                            <Button Classes="mk icon" ToolTip.Tip="تذكير بالدين عبر واتساب" IsVisible="{Binding CanWhatsApp}"
+                                            <Button Classes="mk icon" ToolTip.Tip="معاينة تذكير بالدين" IsVisible="{Binding CanWhatsApp}"
                                                     Command="{Binding $parent[ItemsControl].((pages:CustomersViewModel)DataContext).RemindCommand}" CommandParameter="{Binding}">
                                                 <c:PhIcon Kind="whatsapp-logo" Size="21" Foreground="{DynamicResource Sale}"/>
                                             </Button>

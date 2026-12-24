@@ -26,7 +26,7 @@
                             </Button>
                         </Grid>
                         <TextBlock Classes="soft" TextWrapping="Wrap" LineHeight="26"
-                                   Text="يولّد النظام يومياً تذكيراً لكل زبون تجاوز دينه المهلة. اضغط «إرسال» لفتح واتساب بنص جاهز، ثم أرسله."/>
+                                   Text="اضغط «حدّث التذكيرات» لتجهيز النصوص حسب أرصدة الزبائن الحالية. المعاينة محلية فقط."/>
                         <ItemsControl ItemsSource="{Binding Queue}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="pages:ReminderItem">
@@ -44,7 +44,7 @@
                                             <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                                                 <Button Classes="mk sale" Padding="14,0" MinHeight="38" IsEnabled="{Binding CanSend}"
                                                         Command="{Binding $parent[ItemsControl].((pages:RemindersViewModel)DataContext).SendCommand}" CommandParameter="{Binding}">
-                                                    <StackPanel Orientation="Horizontal" Spacing="6"><c:PhIcon Kind="whatsapp-logo" Size="18"/><TextBlock Text="إرسال"/></StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Spacing="6"><c:PhIcon Kind="whatsapp-logo" Size="18"/><TextBlock Text="معاينة"/></StackPanel>
                                                 </Button>
                                                 <Button Classes="mk icon" ToolTip.Tip="تخطّي"
                                                         Command="{Binding $parent[ItemsControl].((pages:RemindersViewModel)DataContext).SkipCommand}" CommandParameter="{Binding}">
@@ -56,7 +56,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock Classes="soft" Text="لا توجد تذكيرات بانتظار الإرسال. فعّل التذكير اليومي من الإعدادات أو اضغط «حدّث التذكيرات»." TextWrapping="Wrap" IsVisible="{Binding !HasQueue}"/>
+                        <TextBlock Classes="soft" Text="اضغط «حدّث التذكيرات» لتجهيز المعاينات." TextWrapping="Wrap" IsVisible="{Binding !HasQueue}"/>
                     </StackPanel>
                 </Border>
 
@@ -84,14 +84,9 @@
                         <Border Classes="iconTile" Tag="brand" Width="40" Height="40" CornerRadius="13"><c:PhIcon Kind="gear-six" Size="21" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
                         <TextBlock Classes="title" Text="إعدادات التذكير" VerticalAlignment="Center"/>
                     </StackPanel>
-                    <ToggleSwitch IsChecked="{Binding Enabled}" OnContent="التذكير اليومي مُفعَّل" OffContent="التذكير اليومي معطَّل"/>
-                    <ToggleSwitch IsChecked="{Binding AutoSend}" OnContent="إرسال تلقائي (واتساب Cloud API)" OffContent="إرسال يدوي بنقرة"/>
-                    <TextBlock Classes="caption" TextWrapping="Wrap" Text="الإرسال التلقائي الكامل يحتاج حساب Meta Business وقالباً معتمداً؛ دونه تبقى التذكيرات للإرسال اليدوي."/>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto" RowSpacing="10">
                         <StackPanel><TextBlock Classes="label" Text="أقل رصيد للتذكير"/><TextBox Classes="field" Text="{Binding MinBalanceText}" FlowDirection="LeftToRight"/></StackPanel>
                         <StackPanel Grid.Column="1"><TextBlock Classes="label" Text="أيام التأخير قبل التذكير"/><TextBox Classes="field" Text="{Binding MinDaysText}" FlowDirection="LeftToRight"/></StackPanel>
-                        <StackPanel Grid.Row="1"><TextBlock Classes="label" Text="التكرار كل (يوم)"/><TextBox Classes="field" Text="{Binding RepeatText}" FlowDirection="LeftToRight"/></StackPanel>
-                        <StackPanel Grid.Row="1" Grid.Column="1"><TextBlock Classes="label" Text="ساعة التوليد (0–23)"/><TextBox Classes="field" Text="{Binding HourText}" FlowDirection="LeftToRight"/></StackPanel>
                     </Grid>
                     <StackPanel>
                         <TextBlock Classes="label" Text="نص التذكير"/>

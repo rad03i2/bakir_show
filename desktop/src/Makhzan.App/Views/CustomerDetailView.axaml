@@ -60,7 +60,7 @@
                             <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="shopping-cart-fill" Size="18"/><TextBlock Text="بيع"/></StackPanel>
                         </Button>
                         <Button Classes="mk outline" Command="{Binding RemindCommand}" Margin="0,0,10,10" IsVisible="{Binding CanWhatsApp}">
-                            <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="whatsapp-logo" Size="18" Foreground="{DynamicResource Sale}"/><TextBlock Text="تذكير واتساب"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="whatsapp-logo" Size="18" Foreground="{DynamicResource Sale}"/><TextBlock Text="معاينة التذكير"/></StackPanel>
                         </Button>
                         <Button Classes="mk outline" Command="{Binding StatementCommand}" Margin="0,0,10,10" IsVisible="{Binding CanWhatsApp}">
                             <StackPanel Orientation="Horizontal" Spacing="8"><c:PhIcon Kind="file-text" Size="18"/><TextBlock Text="إرسال كشف الحساب"/></StackPanel>
