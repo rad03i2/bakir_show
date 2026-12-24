@@ -1,0 +1,59 @@
+name: Copy Bakir history
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/import.yml]
+permissions:
+  contents: write
+jobs:
+  import:
+    if: github.repository == 'rad03i2/bakir_show'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Import pinned public history into the empty show repository
+        run: |
+          set -euo pipefail
+          test ! -e desktop
+          test "$(git remote get-url origin)" = "https://github.com/rad03i2/bakir_show"
+          git -c http.https://github.com/.extraheader= fetch --no-tags https://github.com/rad03i2/bakir.git '+refs/heads/*:refs/remotes/source/*' '+refs/tags/*:refs/tags/*'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          base=2a555c9d1c5f9fb609acf3bfc8a25685ef6d5afe
+          git restore --source="$base" --staged --worktree -- . ':(exclude).github/workflows'
+          git diff --cached --exit-code "$base" -- . ':(exclude).github/workflows'
+          parents=(-p HEAD -p "$base")
+          for ref in e76c970fee22e58e54f8be6a0dda1021cce83fd6 3bf86fc9bf3c573c71dc6e4ad745b162f1416f82 8e0e647ea3617a07347b51541a1be0261362bbfa 2988c27632d838be72a8763b7bc50b1e5315e885 1315868838643bf248b69598c86fd6285ce0378e ec3d2fc9aab29e5650ac7bdc9757d554c746280d; do
+            parents+=(-p "$ref")
+          done
+          imported=$(git commit-tree "$(git write-tree)" "${parents[@]}" -m 'Import Bakir 0.9.6 and retain the complete original Git history')
+          git push origin "$imported:refs/heads/main"
+      - name: Preserve original tags and branch heads
+        run: |
+          git push origin \
+            c17274de9332b3a7338afe095780dd98dd16cb88:refs/heads/claude/bakir-v0.9.0 \
+            2a555c9d1c5f9fb609acf3bfc8a25685ef6d5afe:refs/heads/claude/stoic-hopper-267x4w \
+            e76c970fee22e58e54f8be6a0dda1021cce83fd6:refs/heads/codex/ava-activity-096 \
+            3bf86fc9bf3c573c71dc6e4ad745b162f1416f82:refs/heads/codex/ava-bookings \
+            8e0e647ea3617a07347b51541a1be0261362bbfa:refs/heads/codex/ava-reports-table \
+            2988c27632d838be72a8763b7bc50b1e5315e885:refs/heads/codex/ava-truck-expenses-095 \
+            1315868838643bf248b69598c86fd6285ce0378e:refs/heads/codex/follow-up-team-chat \
+            ec3d2fc9aab29e5650ac7bdc9757d554c746280d:refs/heads/imgbot \
+            99c6f555d63d0ae5b4f58c448cfcfe281c84555e:refs/tags/v0.5.0 \
+            e6f97c0363e22bb6cadcb748e0578df86c51289a:refs/tags/v0.6.0 \
+            97ce3e4adeed7e9dd420747ae620fb44aa8eb886:refs/tags/v0.7.0 \
+            6bf7f8cdd51db1ba3cb092a8be22d1b6d81ffbb0:refs/tags/v0.7.1 \
+            4c38b26321d50559f6b70819e16605ac2475d6dd:refs/tags/v0.7.2 \
+            6af907642fa7b403cc123753ffab5df2d7fe1966:refs/tags/v0.7.3 \
+            19ecbdd593b022cd835adf26dee5954b9cc611de:refs/tags/v0.7.4 \
+            52ad09eccb3850d1f0d0925c8a753a6106bbaf74:refs/tags/v0.7.5 \
+            9044af128c16e6531f9aa89339012f82df7a904e:refs/tags/v0.8.0 \
+            c17274de9332b3a7338afe095780dd98dd16cb88:refs/tags/v0.9.0 \
+            f4213fb3c6f91af791f3e60060016727a1f21b38:refs/tags/v0.9.1 \
+            608c74be517c61f3b488c24cd33bb50b49019882:refs/tags/v0.9.2 \
+            ff8e682adb012feb0d8098307372166a82d8ee01:refs/tags/v0.9.3 \
+            0291f4b38564b1cb4c0f0a01a4ea26b6b1864c83:refs/tags/v0.9.4 \
+            2c8c3486e0b1bce383ee593e276aca311016b828:refs/tags/v0.9.5 \
+            2a555c9d1c5f9fb609acf3bfc8a25685ef6d5afe:refs/tags/v0.9.6
